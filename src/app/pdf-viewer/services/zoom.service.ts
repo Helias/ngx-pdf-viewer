@@ -2,6 +2,8 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
+const ZOOM_DEBOUNCE_TIME = 150;
+
 @Injectable()
 export class ZoomService implements OnDestroy {
   private zoomMutex = false;
@@ -18,7 +20,7 @@ export class ZoomService implements OnDestroy {
 
   // Debounce to prevent rapid-fire updates during continuous zoom
   triggerUpdateSize$ = this.triggerUpdateSizeInternal$.pipe(
-    debounceTime(10) // Wait after last zoom before updating
+    debounceTime(ZOOM_DEBOUNCE_TIME), // Wait after last zoom before updating
   );
 
   set zoom(value: number) {
@@ -35,7 +37,7 @@ export class ZoomService implements OnDestroy {
   initSettings(
     container: HTMLElement,
     isWheelZoom: boolean,
-    isWheelCtrlZoom: boolean
+    isWheelCtrlZoom: boolean,
   ): void {
     this.removeListeners(container);
 
@@ -94,7 +96,7 @@ export class ZoomService implements OnDestroy {
 
       const currentDistance = this.getDistance(
         event.touches[0],
-        event.touches[1]
+        event.touches[1],
       );
 
       if (this.lastDistance !== 0) {
