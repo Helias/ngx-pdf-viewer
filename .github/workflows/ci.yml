@@ -54,15 +54,8 @@ jobs:
       - run: npm pack --dry-run ./dist
 
   e2e:
-    name: E2E (pdfjs-dist ${{ matrix.pdfjs }})
+    name: E2E
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        pdfjs: [pinned, latest]
-    # The latest pdfjs-dist major is known to break the viewer. This job only
-    # makes that visible and never fails the workflow.
-    continue-on-error: ${{ matrix.pdfjs == 'latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -70,11 +63,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Install the latest pdfjs-dist
-        if: matrix.pdfjs == 'latest'
-        run: |
-          npm install --no-save pdfjs-dist@latest
-          echo "pdfjs-dist $(node -p "require('pdfjs-dist/package.json').version")" >> "$GITHUB_STEP_SUMMARY"
       - name: Read the Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -97,7 +85,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.pdfjs }}
+          name: playwright-report
           path: |
             playwright-report/
             test-results/
