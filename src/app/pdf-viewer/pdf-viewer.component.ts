@@ -545,7 +545,7 @@ export class PdfViewerComponent
       l10n: new PDFJSViewer.GenericL10n('en'),
       imageResourcesPath: this._imageResourcesPath,
       annotationEditorMode: PDFJS.AnnotationEditorType.DISABLE,
-      // pdf.js 5.1+ turns URL-like text into links by default; 1.x did not.
+      // pdf.js 5.1+ turns URL-like text into links by default; ngx-pdf-viewer 1.x did not.
       enableAutoLinking: false,
     };
   }
