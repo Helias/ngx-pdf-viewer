@@ -9,6 +9,7 @@ git clone https://github.com/Helias/ngx-pdf-viewer.git
 ```
 npm install
 ```
+Dependencies are pinned to exact versions, and `.npmrc` sets `save-exact=true` so `npm install <pkg>` keeps it that way.
 
 3. Run the project
 ```
