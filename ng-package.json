@@ -3,5 +3,6 @@
   "lib": {
     "entryFile": "public_api.ts"
   },
+  "assets": ["LICENSE.md"],
   "allowedNonPeerDependencies": ["pdfjs-dist"]
 }

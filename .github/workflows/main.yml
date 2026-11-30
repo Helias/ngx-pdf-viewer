@@ -1,9 +1,9 @@
-name: ng2-pdf-viewer workflow
+name: ngx-pdf-viewer workflow
 
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 
 jobs:

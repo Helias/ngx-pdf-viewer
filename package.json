@@ -1,7 +1,7 @@
 {
-  "name": "ng2-pdf-viewer",
-  "version": "10.4.0",
-  "description": "Angular 5+ component for rendering PDF",
+  "name": "@helias32/ngx-pdf-viewer",
+  "version": "1.0.0",
+  "description": "Angular component for rendering PDF, with pinch-to-zoom and mouse-wheel zoom. Maintained continuation of ng2-pdf-viewer.",
   "license": "MIT",
   "scripts": {
     "ng": "ng",
@@ -16,28 +16,29 @@
     "lint": "ng lint",
     "e2e": "ng e2e",
     "packagr": "ng-packagr -p ng-package.json",
-    "docs": "ng build --configuration production --output-path docs --base-href ng2-pdf-viewer && cp ./docs/index.html ./docs/404.html"
+    "docs": "ng build --configuration production --output-path docs --base-href ngx-pdf-viewer && cp ./docs/index.html ./docs/404.html"
   },
   "private": false,
   "repository": {
     "type": "git",
-    "url": "git+https://vadimdez@github.com/VadimDez/ng2-pdf-viewer.git"
+    "url": "git+https://github.com/Helias/ngx-pdf-viewer.git"
   },
   "keywords": [
     "angular",
     "pdf",
-    "angular",
+    "pdf-viewer",
     "angular-pdf",
-    "angular2-pdf",
-    "ng2",
-    "ng2-pdf",
-    "angular5"
+    "ngx-pdf-viewer",
+    "ng2-pdf-viewer",
+    "pdfjs",
+    "pinch-zoom",
+    "zoom"
   ],
   "author": "Vadym Yatsyuk <vadym.yatsyuk@gmail.com>",
   "bugs": {
-    "url": "https://github.com/VadimDez/ng2-pdf-viewer/issues"
+    "url": "https://github.com/Helias/ngx-pdf-viewer/issues"
   },
-  "homepage": "https://github.com/VadimDez/ng2-pdf-viewer#readme",
+  "homepage": "https://github.com/Helias/ngx-pdf-viewer#readme",
   "dependencies": {
     "pdfjs-dist": "4.8.69",
     "tslib": "^2.8.1"
@@ -75,5 +76,11 @@
     "typescript": "~5.1.3",
     "webpack-bundle-analyzer": "^4.7.0",
     "zone.js": "~0.13.0"
+  },
+  "contributors": [
+    "Stefano Borzì (https://github.com/Helias)"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
