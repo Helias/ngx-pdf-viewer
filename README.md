@@ -26,7 +26,7 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 npm install @helias32/ngx-pdf-viewer
 ```
 
-The package ships partial Ivy compiled bundles built with Angular 16 and pdf.js (`pdfjs-dist`) 4.8.69. It requires Angular 16 or later.
+The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 4.8.69. It works with Angular 16 or later. On Angular 16 set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need a newer TypeScript.
 
 ## Migrating from ng2-pdf-viewer
 
@@ -75,6 +75,22 @@ import { Component } from '@angular/core';
 @Component({
   selector: 'example-app',
   template: ` <pdf-viewer [src]="pdfSrc" [render-text]="true" [original-size]="false" style="width: 400px; height: 500px"></pdf-viewer> `,
+})
+export class AppComponent {
+  pdfSrc = 'https://vadimdez.github.io/ng2-pdf-viewer/assets/pdf-test.pdf';
+}
+```
+
+`PdfViewerComponent` is standalone too, so a standalone component can import either `PdfViewerModule` or `PdfViewerComponent` directly (on Angular 18 and older, also set `standalone: true` on your component):
+
+```typescript
+import { Component } from '@angular/core';
+import { PdfViewerComponent } from '@helias32/ngx-pdf-viewer';
+
+@Component({
+  selector: 'example-app',
+  imports: [PdfViewerComponent],
+  template: ` <pdf-viewer [src]="pdfSrc" style="width: 400px; height: 500px"></pdf-viewer> `,
 })
 export class AppComponent {
   pdfSrc = 'https://vadimdez.github.io/ng2-pdf-viewer/assets/pdf-test.pdf';
