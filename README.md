@@ -1,68 +1,52 @@
-<h1 align="center">Angular PDF Viewer</h1>
-<p align="center">
-  <a href="https://www.npmjs.com/package/ng2-pdf-viewer">
-    <img src="https://img.shields.io/npm/dm/ng2-pdf-viewer.svg?style=flat" alt="downloads">
-  </a>
-  <a href="https://badge.fury.io/js/ng2-pdf-viewer">
-    <img src="https://badge.fury.io/js/ng2-pdf-viewer.svg" alt="npm version">
-  </a>
-  <a href="https://gitter.im/ngx-pdf-viewer/Lobby" title="Gitter">
-    <img src="https://img.shields.io/gitter/room/nwjs/nw.js.svg" alt="Gitter"/>
-  </a>
-  <a href="https://www.paypal.me/vadimdez" title="Donate to this project using Paypal">
-    <img src="https://img.shields.io/badge/paypal-donate-yellow.svg" alt="PayPal donate button" />
-  </a>
-</p>
+# ngx-pdf-viewer
 
-> PDF Viewer Component for Angular 5+
+[![npm version](https://img.shields.io/npm/v/@helias32/ngx-pdf-viewer.svg?style=flat)](https://www.npmjs.com/package/@helias32/ngx-pdf-viewer)
+[![license](https://img.shields.io/npm/l/@helias32/ngx-pdf-viewer.svg?style=flat)](LICENSE.md)
 
-### Demo page
+PDF viewer component for Angular, built on [pdf.js](https://github.com/mozilla/pdf.js).
 
-[https://vadimdez.github.io/ng2-pdf-viewer/](https://vadimdez.github.io/ng2-pdf-viewer/)
-
-#### Stackblitz Example
-
-[https://stackblitz.com/edit/ng2-pdf-viewer](https://stackblitz.com/edit/ng2-pdf-viewer)
-
-### Blog post
-
-[https://medium.com/@vadimdez/render-pdf-in-angular-4-927e31da9c76](https://medium.com/@vadimdez/render-pdf-in-angular-4-927e31da9c76)
+ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez), which has not been updated since December 2024. It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer code works unchanged after switching the package name. On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
 
 ## Overview
 
 - [Install](#install)
+- [Migrating from ng2-pdf-viewer](#migrating-from-ng2-pdf-viewer)
 - [Usage](#usage)
+- [Zoom and pan](#zoom-and-pan)
 - [Options](#options)
 - [Render local PDF file](#render-local-pdf-file)
 - [Set custom path to the worker](#set-custom-path-to-the-worker)
 - [Search in the PDF](#search-in-the-pdf)
 - [Contribute](#contribute)
+- [License](#license)
 
 ## Install
 
-### Angular >= 12
-
 ```
-npm install ng2-pdf-viewer
+npm install @helias32/ngx-pdf-viewer
 ```
 
-> Partial Ivy compilated library bundles.
+The package ships partial Ivy compiled bundles built with Angular 16 and pdf.js (`pdfjs-dist`) 4.8.69. It requires Angular 16 or later.
 
-### Angular >= 4
+## Migrating from ng2-pdf-viewer
 
-```
-npm install ng2-pdf-viewer@^7.0.0
-```
+1. Replace the dependency in `package.json`:
 
-### Angular < 4
+   ```
+   npm uninstall ng2-pdf-viewer
+   npm install @helias32/ngx-pdf-viewer
+   ```
 
-```
-npm install ng2-pdf-viewer@~3.0.8
-```
+2. Update the import paths:
+
+   ```diff
+   - import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
+   + import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
+   ```
+
+Nothing else changes: the API is the same as ng2-pdf-viewer 10.4.0. Note that mouse-wheel zoom with `Ctrl` is enabled by default; set `[isWheelZoom]="false"` to turn it off.
 
 ## Usage
-
-_In case you're using `systemjs` see configuration [here](https://github.com/VadimDez/ng2-pdf-viewer/blob/master/SYSTEMJS.md)._
 
 Add `PdfViewerModule` to your module's `imports`
 
@@ -71,7 +55,7 @@ import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppComponent } from './app/app.component';
 
-import { PdfViewerModule } from 'ng2-pdf-viewer';
+import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
 
 @NgModule({
   imports: [BrowserModule, PdfViewerModule],
@@ -97,6 +81,33 @@ export class AppComponent {
 }
 ```
 
+## Zoom and pan
+
+Users can zoom with a pinch gesture on touch screens and with the mouse wheel (holding `Ctrl` by default). `[(zoom)]` is two-way bound, so the current zoom level stays in sync with your component.
+
+```html
+<pdf-viewer [src]="pdfSrc" [(zoom)]="zoom" [minZoom]="0.5" [maxZoom]="5" [isWheelZoom]="true" [isWheelCtrlZoom]="true" [enablePan]="true" style="display: block; height: 100vh"></pdf-viewer>
+```
+
+```typescript
+export class AppComponent {
+  pdfSrc = 'https://vadimdez.github.io/ng2-pdf-viewer/assets/pdf-test.pdf';
+  zoom = 1;
+}
+```
+
+| Input / output      | Default | Description                                                                             |
+| ------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `[(zoom)]`          | `1`     | Zoom level, two-way bindable. `(zoomChange)` fires when the user zooms.                 |
+| `[minZoom]`         | `0`     | Lowest zoom level. `0` means no limit.                                                  |
+| `[maxZoom]`         | `0`     | Highest zoom level. `0` means no limit.                                                 |
+| `[isWheelZoom]`     | `true`  | Zoom with the mouse wheel.                                                              |
+| `[isWheelCtrlZoom]` | `true`  | Require `Ctrl` for mouse-wheel zoom. With `false` the wheel zooms instead of scrolling. |
+| `[isOptimizeZoom]`  | `true`  | Keep the viewport position stable while zooming.                                        |
+| `[enablePan]`       | `false` | Click and drag to move around the document.                                             |
+
+Pinch-to-zoom is always active on touch screens.
+
 ## Options
 
 - [[src]](#src)
@@ -110,7 +121,7 @@ export class AppComponent {
 - [[zoom-scale]](#zoom-scale)
 - [[minZoom]](#minzoom)
 - [[maxZoom]](#maxzoom)
-- [[isZoomOptimization]](#iszoomoptimization)
+- [[isOptimizeZoom]](#isoptimizezoom)
 - [[isWheelZoom]](#iswheelzoom)
 - [[isWheelCtrlZoom]](#iswheelctrlzoom)
 - [[enablePan]](#enablepan)
@@ -374,11 +385,11 @@ Define a max value for the zoom.
 
 ---
 
-#### [isZoomOptimization]
+#### [isOptimizeZoom]
 
-| Property             | Type      | Required |
-| -------------------- | --------- | -------- |
-| `isZoomOptimization` | _boolean_ | Optional |
+| Property         | Type      | Required |
+| ---------------- | --------- | -------- |
+| `isOptimizeZoom` | _boolean_ | Optional |
 
 **Default**: `true`
 
@@ -389,7 +400,7 @@ Improves the zooming experience by maintaining the user's viewport position. It 
 **Example:**
 
 ```html
-[isZoomOptimization]="true"
+[isOptimizeZoom]="true"
 ```
 
 ---
@@ -455,7 +466,7 @@ Url for non-latin characters source maps.
 [c-maps-url]="'assets/cmaps/'"
 ```
 
-Default url is: [https://unpkg.com/pdfjs-dist@2.0.550/cmaps/](https://unpkg.com/pdfjs-dist@2.0.550/cmaps/)
+Default url is `https://unpkg.com/pdfjs-dist@<version>/cmaps/`, where `<version>` is the installed pdfjs-dist version.
 
 To serve cmaps on your own you need to copy `node_modules/pdfjs-dist/cmaps` to `assets/cmaps`.
 
@@ -716,12 +727,6 @@ search(stringToSearch: string) {
 
 [See CONTRIBUTING.md](CONTRIBUTING.md)
 
-## Donation
-
-If this project help you reduce time to develop, you can give me a cup of tea :)
-
-[![paypal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.me/vadimdez)
-
 ## License
 
-[MIT](https://tldrlegal.com/license/mit-license) © [Vadym Yatsyuk](https://github.com/vadimdez)
+[MIT](LICENSE.md). Original work © 2016 [Vadym Yatsyuk](https://github.com/VadimDez) ([ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer)); continued by [Stefano Borzì](https://github.com/Helias).
