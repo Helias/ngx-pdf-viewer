@@ -92,6 +92,8 @@ describe(PdfViewerComponent.name, () => {
   describe('getDocumentParams', () => {
     const src = 'https://localhost:4200/test.pdf';
     const cMapUrl = 'assets/';
+    const wasmUrl = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`;
+    const iccUrl = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/iccs/`;
 
     it('should check default url', () => {
       expect((pdfViewer as any)._cMapsUrl).toBe(
@@ -99,11 +101,27 @@ describe(PdfViewerComponent.name, () => {
       );
     });
 
-    it('should return src', () => {
+    it('should leave out the cmaps without a cmaps url', () => {
       pdfViewer.cMapsUrl = '';
       pdfViewer.src = src;
 
-      expect((pdfViewer as any).getDocumentParams()).toBe(src);
+      expect((pdfViewer as any).getDocumentParams()).toEqual({
+        url: src,
+        enableXfa: true,
+        isEvalSupported: false,
+        wasmUrl,
+        iccUrl,
+        disableStream: false,
+        disableRange: false,
+      });
+    });
+
+    it('should let src override the wasm url', () => {
+      pdfViewer.src = { url: src, wasmUrl: '/assets/wasm/' };
+
+      expect((pdfViewer as any).getDocumentParams().wasmUrl).toBe(
+        '/assets/wasm/'
+      );
     });
 
     it('should return object', () => {
@@ -116,6 +134,8 @@ describe(PdfViewerComponent.name, () => {
         cMapPacked: true,
         enableXfa: true,
         isEvalSupported: false,
+        wasmUrl,
+        iccUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -131,6 +151,8 @@ describe(PdfViewerComponent.name, () => {
         cMapPacked: true,
         enableXfa: true,
         isEvalSupported: false,
+        wasmUrl,
+        iccUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -147,6 +169,8 @@ describe(PdfViewerComponent.name, () => {
         cMapPacked: true,
         enableXfa: true,
         isEvalSupported: false,
+        wasmUrl,
+        iccUrl,
         disableStream: false,
         disableRange: false,
       });

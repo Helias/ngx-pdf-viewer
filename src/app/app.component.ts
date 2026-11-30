@@ -160,9 +160,8 @@ export class AppComponent implements OnInit {
   setPassword(password: string): void {
     let newSrc: PDFSource;
 
-    if (this.pdfSrc instanceof ArrayBuffer) {
-      newSrc = { data: this.pdfSrc as any };
-      // newSrc = { data: this.pdfSrc };
+    if (this.pdfSrc instanceof Uint8Array) {
+      newSrc = { data: this.pdfSrc };
     } else if (typeof this.pdfSrc === 'string') {
       newSrc = { url: this.pdfSrc };
     } else {

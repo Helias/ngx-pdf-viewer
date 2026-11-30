@@ -58,6 +58,15 @@ if (typeof Promise.withResolvers === 'undefined' && window) {
   };
 }
 
+// zone.js replaces the global Promise with one that has no Promise.try, which
+// pdf.js 5+ calls when loading a document.
+if (typeof (globalThis.Promise as any)?.try === 'undefined') {
+  (globalThis.Promise as any).try = <T>(
+    fn: (...args: unknown[]) => T | PromiseLike<T>,
+    ...args: unknown[]
+  ): Promise<T> => new Promise<T>((resolve) => resolve(fn(...args)));
+}
+
 export const enum RenderTextMode {
   DISABLED,
   ENABLED,
@@ -102,6 +111,14 @@ export class PdfViewerComponent
     typeof PDFJS !== 'undefined'
       ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/cmaps/`
       : null;
+  private _wasmUrl =
+    typeof PDFJS !== 'undefined'
+      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`
+      : undefined;
+  private _iccUrl =
+    typeof PDFJS !== 'undefined'
+      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/iccs/`
+      : undefined;
   private _imageResourcesPath =
     typeof PDFJS !== 'undefined'
       ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/web/images/`
@@ -455,7 +472,6 @@ export class PdfViewerComponent
 
     if (this._pdf) {
       this._latestScrolledPage = 0;
-      this._pdf.destroy();
       this._pdf = undefined;
     }
 
@@ -571,23 +587,21 @@ export class PdfViewerComponent
     return page;
   }
 
-  private getDocumentParams():
-    | string
-    | Uint8Array
-    | DocumentInitParameters
-    | undefined {
+  private getDocumentParams(): DocumentInitParameters {
     const srcType = typeof this.src;
 
-    if (!this._cMapsUrl) {
-      return this.src;
-    }
-
     const params: any = {
-      cMapUrl: this._cMapsUrl,
-      cMapPacked: true,
       enableXfa: true,
+      isEvalSupported: false, // http://cve.org/CVERecord?id=CVE-2024-4367
+      // JPEG 2000 and JBIG2 images are decoded with these wasm files.
+      wasmUrl: this._wasmUrl,
+      iccUrl: this._iccUrl,
     };
-    params.isEvalSupported = false; // http://cve.org/CVERecord?id=CVE-2024-4367
+
+    if (this._cMapsUrl) {
+      params.cMapUrl = this._cMapsUrl;
+      params.cMapPacked = true;
+    }
 
     if (srcType === 'string') {
       params.url = this.src;
