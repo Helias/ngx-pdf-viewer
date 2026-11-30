@@ -5,7 +5,7 @@
 git clone https://github.com/Helias/ngx-pdf-viewer.git
 ```
 
-2. Install dependencies
+2. Install dependencies (Node.js 22.22+ or 24.15+, as required by Angular 22; CI uses Node 24)
 ```
 npm install
 ```

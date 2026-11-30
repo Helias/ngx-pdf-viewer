@@ -26,7 +26,7 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 npm install @helias32/ngx-pdf-viewer
 ```
 
-The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 4.8.69. It works with Angular 16 or later. On Angular 16 set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need a newer TypeScript.
+The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 4.8.69. It works with Angular 16 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
 
 ## Migrating from ng2-pdf-viewer
 
