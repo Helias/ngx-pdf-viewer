@@ -31,7 +31,9 @@ npm run packagr
 npx playwright install chromium   # first time only
 npm run e2e
 ```
-The e2e suite drives the viewer through a test-only page in `e2e/harness/` and the demo app, using the PDFs in `e2e/fixtures/` (regenerate them with `npm run e2e:fixtures`).
+The e2e suite uses [playwright-bdd](https://github.com/vitalets/playwright-bdd). Scenarios are written in Gherkin in `e2e/features/*.feature` and their steps are defined in `e2e/steps/` (shared fixtures and helpers are in `e2e/steps/fixtures.ts`). `npm run e2e` first runs `bddgen`, which turns the feature files into Playwright tests in `.features-gen/` (not committed), then runs them with `playwright test`. To run some scenarios only, generate and then filter, for example `npx bddgen && npx playwright test -g "pinch"`.
+
+The scenarios drive the viewer through a test-only page in `e2e/harness/` and the demo app, using the PDFs in `e2e/fixtures/` (regenerate them with `npm run e2e:fixtures`). Tag a scenario `@fail` to mark it as an expected failure (a known bug), and `@touch` to run it in a touch-enabled browser context.
 
 7. Create pull request
 
