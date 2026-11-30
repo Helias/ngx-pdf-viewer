@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.0
+
+Breaking changes:
+
+- pdf.js (`pdfjs-dist`) 4.8.69 to 6.5.438. pdf.js 6 needs Chrome 125+ or Safari 18+. If you serve the worker yourself (`window.pdfWorkerSrc`), replace it with the 6.5.438 worker, since the worker must match the API version.
+- pdf.js now decodes JPEG 2000 and JBIG2 images with wasm, and reads CMYK colours with an ICC profile. The component loads these from unpkg by default, like the cmaps. Pass `wasmUrl` and `iccUrl` in `[src]` to serve them yourself.
+- The `PDFDocumentProxy` emitted by `(after-load-complete)` no longer has `destroy()`. Use `pdf.loadingTask.destroy()`.
+- Built with Angular 22. It still works with Angular 16 or later, which is now declared in `peerDependencies` (with `rxjs` 6.5.3+ or 7.4+).
+
+Other changes:
+
+- Working on this repository needs Node.js ^22.22.3, ^24.15.0 or >=26.
+- `PdfViewerComponent` is standalone. Import `PdfViewerModule` as before, or the component directly.
+- The viewer CSS follows pdf.js 6 (text, annotation and XFA layers, page sizing). Pages are sized by pdf.js's `--total-scale-factor`, `--user-unit` and `--scale-round-x/y` variables.
+- The document options (`isEvalSupported: false`, `enableXfa`, `disableStream`, `disableRange`) now also apply when `[c-maps-url]` is empty.
+
 ## 10.4.0 - 01.12.2024
 
 - [[#1148](https://github.com/VadimDez/ng2-pdf-viewer/issues/1148)] - Update pdfjs-dist dependency to the latest version for better compatibility
