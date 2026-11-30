@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/harness",
+    "types": []
+  },
+  "files": ["main.ts"]
+}

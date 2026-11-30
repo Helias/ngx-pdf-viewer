@@ -295,7 +295,7 @@ export class PdfViewerComponent
     if (versionSpecificPdfWorkerUrl) {
       pdfWorkerSrc = versionSpecificPdfWorkerUrl;
     } else if (
-      window.hasOwnProperty('pdfWorkerSrc') &&
+      Object.prototype.hasOwnProperty.call(window, 'pdfWorkerSrc') &&
       typeof (window as any).pdfWorkerSrc === 'string' &&
       (window as any).pdfWorkerSrc
     ) {
@@ -462,7 +462,7 @@ export class PdfViewerComponent
     this.pdfFindController && this.pdfFindController.setDocument(null as any);
   }
 
-  private getPDFLinkServiceConfig(): {} {
+  private getPDFLinkServiceConfig(): { externalLinkTarget?: number } {
     const linkTarget = PdfViewerComponent.getLinkTarget(
       this._externalLinkTarget
     );

@@ -93,8 +93,6 @@ describe(PdfViewerComponent.name, () => {
     const cMapUrl = 'assets/';
 
     it('should check default url', () => {
-      const PDFJS = require('pdfjs-dist');
-
       expect((pdfViewer as any)._cMapsUrl).toBe(
         `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/cmaps/`
       );

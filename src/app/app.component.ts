@@ -58,7 +58,7 @@ export class AppComponent implements OnInit {
     xhr.open('GET', '/assets/pdf-test.pdf', true);
     xhr.responseType = 'blob';
 
-    xhr.onload = (e: any) => {
+    xhr.onload = () => {
       console.log(xhr);
       if (xhr.status === 200) {
         const blob = new Blob([xhr.response], { type: 'application/pdf' });
