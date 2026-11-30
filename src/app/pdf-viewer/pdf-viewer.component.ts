@@ -457,9 +457,9 @@ export class PdfViewerComponent
       this._pdf = undefined;
     }
 
-    this.pdfViewer && this.pdfViewer.setDocument(null as any);
-    this.pdfLinkService && this.pdfLinkService.setDocument(null, null);
-    this.pdfFindController && this.pdfFindController.setDocument(null as any);
+    this.pdfViewer?.setDocument(null as any);
+    this.pdfLinkService?.setDocument(null, null);
+    this.pdfFindController?.setDocument(null as any);
   }
 
   private getPDFLinkServiceConfig(): { externalLinkTarget?: number } {
