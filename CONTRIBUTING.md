@@ -23,7 +23,17 @@ http://localhost:4200/
 5. Make changes under `src/`.
 - Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) when writing commit messages
 
-6. Create pull request
+6. Run the checks that CI runs
+```
+npm run lint
+npm run test:ci
+npm run packagr
+npx playwright install chromium   # first time only
+npm run e2e
+```
+The e2e suite drives the viewer through a test-only page in `e2e/harness/` and the demo app, using the PDFs in `e2e/fixtures/` (regenerate them with `npm run e2e:fixtures`).
+
+7. Create pull request
 
 # License
 

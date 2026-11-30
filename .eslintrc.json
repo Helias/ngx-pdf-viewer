@@ -60,6 +60,21 @@
     },
     {
       "files": [
+        "e2e/harness/**/*.ts"
+      ],
+      "rules": {
+        "@angular-eslint/component-selector": [
+          "error",
+          {
+            "type": "element",
+            "prefix": "harness",
+            "style": "kebab-case"
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "*.html"
       ],
       "extends": [
