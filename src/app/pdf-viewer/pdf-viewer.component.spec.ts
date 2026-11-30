@@ -117,6 +117,8 @@ describe(PdfViewerComponent.name, () => {
         cMapPacked: true,
         enableXfa: true,
         isEvalSupported: false,
+        disableStream: false,
+        disableRange: false,
       });
     });
 
@@ -130,6 +132,8 @@ describe(PdfViewerComponent.name, () => {
         cMapPacked: true,
         enableXfa: true,
         isEvalSupported: false,
+        disableStream: false,
+        disableRange: false,
       });
     });
 
@@ -144,6 +148,8 @@ describe(PdfViewerComponent.name, () => {
         cMapPacked: true,
         enableXfa: true,
         isEvalSupported: false,
+        disableStream: false,
+        disableRange: false,
       });
     });
   });
