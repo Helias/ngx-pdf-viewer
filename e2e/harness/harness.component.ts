@@ -81,7 +81,6 @@ function readConfig(): HarnessConfig {
 
 @Component({
   selector: 'harness-root',
-  standalone: true,
   imports: [NgIf, PdfViewerModule],
   template: `
     <pdf-viewer

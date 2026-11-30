@@ -11,6 +11,7 @@ import { ZoomService } from './services/zoom.service';
 
 @Component({
   template: ` <pdf-viewer></pdf-viewer> `,
+  imports: [PdfViewerModule],
 })
 class TestComponent {}
 
@@ -29,8 +30,7 @@ describe(PdfViewerComponent.name, () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [TestComponent],
-      imports: [PdfViewerModule],
+      imports: [TestComponent],
       providers: [ZoomService, PanService],
     })
       .compileComponents()
