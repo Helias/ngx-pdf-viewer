@@ -1,6 +1,10 @@
 Feature: Rendering
   The text layer, link targets, rotation, page borders and search.
 
+  Scenario: JPEG 2000 images are decoded
+    Given the viewer is loaded with the JPEG 2000 document
+    Then the centre of the canvas of page 1 is 0, 128, 255
+
   Scenario: render-text builds a text layer and emits text-layer-rendered
     Given the viewer is loaded
     Then text-layer-rendered was emitted for page 1

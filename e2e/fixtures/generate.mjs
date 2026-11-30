@@ -87,6 +87,25 @@ const multipage = join(dir, 'multipage.pdf');
 writeFileSync(multipage, buildPdf(objects));
 console.log('wrote', multipage);
 
+// One 200x200 pt page filled by a 16x16 JPEG 2000 image of a single colour
+// (0, 128, 255). pdf.js decodes JPEG 2000 with OpenJPEG compiled to wasm.
+const jpxImage = Buffer.from(
+  'AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAAEAAAABAAAwcHAAAAAAAPY29scgEAAAAAABAAAACnanAyY/9P/1EALwAAAAAAEAAAABAAAAAAAAAAAAAAABAAAAAQAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAAQEBAAB/1wAEEBASEhQSEhQSEhQSEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAAAIwAB/5PfgAgHgM+0BACAgICAgICAgICAgID/2Q==',
+  'base64',
+).toString('latin1');
+const jpx = join(dir, 'jpx.pdf');
+writeFileSync(
+  jpx,
+  buildPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>',
+    `<< /Type /XObject /Subtype /Image /Width 16 /Height 16 /Filter /JPXDecode /Length ${jpxImage.length} >>\nstream\n${jpxImage}\nendstream`,
+    stream('q 200 0 0 200 0 0 cm /Im1 Do Q'),
+  ]),
+);
+console.log('wrote', jpx);
+
 try {
   const target = join(dir, 'protected.pdf');
   execFileSync('mutool', ['clean', '-E', 'aes-128', '-U', 'secret', '-O', 'owner', multipage, target]);
