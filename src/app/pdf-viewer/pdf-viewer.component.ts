@@ -4,6 +4,7 @@
 import {
   AfterViewChecked,
   AfterViewInit,
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   EventEmitter,
@@ -78,6 +79,7 @@ export const enum RenderTextMode {
     </div>
   `,
   styleUrls: ['./pdf-viewer.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ZoomService, PanService],
 })
 export class PdfViewerComponent
@@ -698,7 +700,7 @@ export class PdfViewerComponent
       return 1;
     }
 
-    let ratio = 1;
+    let ratio: number;
     switch (this._zoomScale) {
       case 'page-fit':
         ratio = Math.min(

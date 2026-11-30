@@ -1,4 +1,10 @@
-import { Component, NgZone, ViewChild, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  NgZone,
+  ViewChild,
+  inject,
+} from '@angular/core';
 
 import { PdfViewerComponent } from '../../src/app/pdf-viewer/pdf-viewer.component';
 import {
@@ -81,6 +87,7 @@ function readConfig(): HarnessConfig {
 @Component({
   selector: 'harness-root',
   imports: [PdfViewerModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (mounted) {
       <pdf-viewer

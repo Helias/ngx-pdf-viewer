@@ -2,7 +2,13 @@
  * Created by vadimdez on 21/06/16.
  */
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnInit, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { DemoMaterialModule } from './material.module';
@@ -20,6 +26,7 @@ import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
   selector: 'pdf-viewer-app',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, DemoMaterialModule, PdfViewerModule],
 })
 export class AppComponent implements OnInit {
