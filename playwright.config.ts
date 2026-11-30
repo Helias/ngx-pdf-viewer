@@ -1,9 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
 
 const isCI = !!process.env['CI'];
 
+const testDir = defineBddConfig({
+  features: 'e2e/features/*.feature',
+  steps: 'e2e/steps/*.ts',
+  featuresRoot: 'e2e/features',
+});
+
 export default defineConfig({
-  testDir: 'e2e/tests',
+  testDir,
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,

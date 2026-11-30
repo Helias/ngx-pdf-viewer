@@ -1,6 +1,7 @@
-import { BrowserContext, Page, expect, test as base } from '@playwright/test';
+import { BrowserContext, CDPSession, Page, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createBdd, defineParameterType, test as base } from 'playwright-bdd';
 
 import type { HarnessConfig, HarnessEvent } from '../harness/harness.component';
 
@@ -50,17 +51,60 @@ async function routeExternal(context: BrowserContext): Promise<void> {
   );
 }
 
-export const test = base.extend<{ harness: Harness }>({
+/** Values that one step records for a later step of the same scenario. */
+export interface World {
+  /** Viewport centre noted by "I note the viewport centre". */
+  center?: { x: number; y: number };
+  /** Layout noted by "I note the layout". */
+  layout?: ViewerState;
+  /** performance.now() in the page right before and after the last Ctrl+wheel burst. */
+  wheelStart?: number;
+  wheelEnd?: number;
+  cdp?: CDPSession;
+}
+
+export const test = base.extend<{ harness: Harness; world: World }>({
   context: async ({ context }, use) => {
     await routeExternal(context);
     await use(context);
   },
+  // Scenarios tagged @touch get a touch-enabled context, for the pinch tests.
+  hasTouch: async ({ hasTouch, $tags }, use) => {
+    await use(hasTouch || $tags.includes('@touch'));
+  },
   harness: async ({ page }, use) => {
     await use(new Harness(page));
+  },
+  // eslint-disable-next-line no-empty-pattern
+  world: async ({}, use) => {
+    await use({});
   },
 });
 
 export { expect };
+export const { Given, When, Then } = createBdd(test);
+
+/** `in` or `out`, as the deltaY of one wheel step. */
+defineParameterType({
+  name: 'direction',
+  regexp: /in|out/,
+  transformer: (d: string) => (d === 'in' ? -100 : 100),
+});
+
+/** A harness input value: JSON when it parses (numbers, booleans), else the raw string. */
+export function parseValue(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function parseConfig(rows: Record<string, string>): Partial<HarnessConfig> {
+  return Object.fromEntries(
+    Object.entries(rows).map(([k, v]) => [k, parseValue(v)]),
+  ) as Partial<HarnessConfig>;
+}
 
 export interface PageBox {
   n: number;
@@ -83,7 +127,12 @@ export interface ViewerState {
 }
 
 export class Harness {
-  constructor(readonly page: Page) {}
+  /** Every console message the page logged. */
+  readonly console: string[] = [];
+
+  constructor(readonly page: Page) {
+    page.on('console', (m) => this.console.push(m.text()));
+  }
 
   readonly container = () => this.page.locator('#viewer .ng2-pdf-viewer-container');
 
@@ -234,5 +283,29 @@ export class Harness {
       await this.page.mouse.wheel(0, deltaY);
     }
     await this.page.keyboard.up('Control');
+  }
+
+  async zoomValues(): Promise<number[]> {
+    return (await this.events('zoomChange')).map((e) => e.value as number);
+  }
+
+  /** Two-finger pinch on the container centre, sent as real touch events. */
+  async pinch(cdp: CDPSession, fromGap: number, toGap: number, steps = 8): Promise<void> {
+    const { x, y } = await this.containerCenter();
+    const points = (gap: number) => [
+      { x: x - gap / 2, y, id: 0 },
+      { x: x + gap / 2, y, id: 1 },
+    ];
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: points(fromGap),
+    });
+    for (let i = 1; i <= steps; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: points(fromGap + ((toGap - fromGap) * i) / steps),
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
 }
