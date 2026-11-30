@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { PdfViewerComponent } from './pdf-viewer.component';
 import { PdfViewerModule } from './pdf-viewer.module';
 
-import * as PDFJS from 'pdfjs-dist';
-import { GlobalWorkerOptions } from 'pdfjs-dist';
+import * as PDFJS from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PanService } from './services/pan.service';
 import { ZoomService } from './services/zoom.service';
 
@@ -93,7 +93,6 @@ describe(PdfViewerComponent.name, () => {
     const src = 'https://localhost:4200/test.pdf';
     const cMapUrl = 'assets/';
     const wasmUrl = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`;
-    const iccUrl = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/iccs/`;
 
     it('should check default url', () => {
       expect((pdfViewer as any)._cMapsUrl).toBe(
@@ -108,9 +107,7 @@ describe(PdfViewerComponent.name, () => {
       expect((pdfViewer as any).getDocumentParams()).toEqual({
         url: src,
         enableXfa: true,
-        isEvalSupported: false,
         wasmUrl,
-        iccUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -133,9 +130,7 @@ describe(PdfViewerComponent.name, () => {
         cMapUrl,
         cMapPacked: true,
         enableXfa: true,
-        isEvalSupported: false,
         wasmUrl,
-        iccUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -150,9 +145,7 @@ describe(PdfViewerComponent.name, () => {
         cMapUrl,
         cMapPacked: true,
         enableXfa: true,
-        isEvalSupported: false,
         wasmUrl,
-        iccUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -168,9 +161,7 @@ describe(PdfViewerComponent.name, () => {
         cMapUrl,
         cMapPacked: true,
         enableXfa: true,
-        isEvalSupported: false,
         wasmUrl,
-        iccUrl,
         disableStream: false,
         disableRange: false,
       });

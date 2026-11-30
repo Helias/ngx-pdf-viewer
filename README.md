@@ -490,10 +490,10 @@ Default url is `https://unpkg.com/pdfjs-dist@<version>/cmaps/`, where `<version>
 
 To serve cmaps on your own you need to copy `node_modules/pdfjs-dist/cmaps` to `assets/cmaps`.
 
-pdf.js also loads wasm decoders for JPEG 2000 and JBIG2 images, and an ICC profile for CMYK colours. They come from `https://unpkg.com/pdfjs-dist@<version>/wasm/` and `.../iccs/` by default. To serve them yourself, copy `node_modules/pdfjs-dist/wasm` and `node_modules/pdfjs-dist/iccs` to your assets and pass the urls with the document:
+pdf.js also loads wasm decoders for JPEG 2000 and JBIG2 images, from `https://unpkg.com/pdfjs-dist@<version>/wasm/` by default. To serve them yourself, copy `node_modules/pdfjs-dist/wasm` to your assets and pass the url with the document:
 
 ```
-[src]="{ url: pdfUrl, wasmUrl: 'assets/pdfjs/wasm/', iccUrl: 'assets/pdfjs/iccs/' }"
+[src]="{ url: pdfUrl, wasmUrl: 'assets/pdfjs/wasm/' }"
 ```
 
 ---

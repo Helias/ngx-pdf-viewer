@@ -18,15 +18,22 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import * as PDFJS from 'pdfjs-dist';
-import * as PDFJSViewer from 'pdfjs-dist/web/pdf_viewer.mjs';
+// The legacy builds polyfill what pdf.js 6 needs from newer browsers
+// (Map.prototype.getOrInsertComputed, RegExp.escape, ...), so the viewer keeps
+// working on Chrome 125+ and Safari 18+. The default worker is the legacy one too.
+import * as PDFJS from 'pdfjs-dist/legacy/build/pdf.mjs';
+import * as PDFJSViewer from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 import { combineLatest, from, fromEvent, Subject, Subscription } from 'rxjs';
 import { debounceTime, filter, takeUntil } from 'rxjs/operators';
 
 import { createEventBus } from '../utils/event-bus-utils';
 import { assign, isSSR } from '../utils/helpers';
 
-import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist';
+import {
+  getDocument,
+  GlobalWorkerOptions,
+  VerbosityLevel,
+} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { DocumentInitParameters } from 'pdfjs-dist/types/src/display/api';
 import { PanService } from './services/pan.service';
 import { ZoomService } from './services/zoom.service';
@@ -56,15 +63,6 @@ if (typeof Promise.withResolvers === 'undefined' && window) {
     });
     return { promise, resolve, reject };
   };
-}
-
-// zone.js replaces the global Promise with one that has no Promise.try, which
-// pdf.js 5+ calls when loading a document.
-if (typeof (globalThis.Promise as any)?.try === 'undefined') {
-  (globalThis.Promise as any).try = <T>(
-    fn: (...args: unknown[]) => T | PromiseLike<T>,
-    ...args: unknown[]
-  ): Promise<T> => new Promise<T>((resolve) => resolve(fn(...args)));
 }
 
 export const enum RenderTextMode {
@@ -114,10 +112,6 @@ export class PdfViewerComponent
   private _wasmUrl =
     typeof PDFJS !== 'undefined'
       ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`
-      : undefined;
-  private _iccUrl =
-    typeof PDFJS !== 'undefined'
-      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/iccs/`
       : undefined;
   private _imageResourcesPath =
     typeof PDFJS !== 'undefined'
@@ -551,6 +545,8 @@ export class PdfViewerComponent
       l10n: new PDFJSViewer.GenericL10n('en'),
       imageResourcesPath: this._imageResourcesPath,
       annotationEditorMode: PDFJS.AnnotationEditorType.DISABLE,
+      // pdf.js 5.1+ turns URL-like text into links by default; 1.x did not.
+      enableAutoLinking: false,
     };
   }
 
@@ -592,10 +588,8 @@ export class PdfViewerComponent
 
     const params: any = {
       enableXfa: true,
-      isEvalSupported: false, // http://cve.org/CVERecord?id=CVE-2024-4367
       // JPEG 2000 and JBIG2 images are decoded with these wasm files.
       wasmUrl: this._wasmUrl,
-      iccUrl: this._iccUrl,
     };
 
     if (this._cMapsUrl) {
