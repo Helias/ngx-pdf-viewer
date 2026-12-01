@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `PdfViewerModule` is deprecated. Add `PdfViewerComponent` to your `imports` instead. The module still works and will be removed in a future major version.
+- A viewer that starts hidden (for example in an inactive tab) now loads as soon as it is shown, even when nothing runs change detection in its host, as in OnPush or zoneless apps.
 
 ## @helias32/ngx-pdf-viewer 2.0.0
 

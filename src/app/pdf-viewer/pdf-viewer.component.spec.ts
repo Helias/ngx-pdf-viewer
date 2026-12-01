@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  viewChild,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -23,6 +28,25 @@ class TestComponent {}
   imports: [PdfViewerModule],
 })
 class ModuleTestComponent {}
+
+@Component({
+  template: `
+    <div #wrapper style="display: none">
+      <pdf-viewer style="display: block; height: 200px"></pdf-viewer>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerComponent],
+})
+class HiddenHostComponent {
+  readonly wrapper = viewChild.required<ElementRef<HTMLDivElement>>('wrapper');
+  readonly viewer = viewChild.required(PdfViewerComponent);
+}
+
+const nextFrames = () =>
+  new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
 
 describe(PdfViewerComponent.name, () => {
   let pdfViewerFixture: ComponentFixture<PdfViewerComponent>;
@@ -229,6 +253,24 @@ describe(PdfViewerComponent.name, () => {
       pdfViewer = pdfViewerFixture.debugElement.componentInstance;
 
       expect(GlobalWorkerOptions.workerSrc).toBe(`globaloverride`);
+    });
+  });
+
+  describe('initialization', () => {
+    it('should start once a hidden viewer is shown, without change detection', async () => {
+      const fixture = TestBed.createComponent(HiddenHostComponent);
+      await fixture.whenStable();
+      await nextFrames();
+
+      const viewer = fixture.componentInstance.viewer() as any;
+      expect(viewer.isInitialized).toBe(false);
+
+      // shown from outside Angular, so nothing marks the OnPush host for check
+      fixture.componentInstance.wrapper().nativeElement.style.display = 'block';
+      await nextFrames();
+
+      expect(viewer.isInitialized).toBe(true);
+      expect(viewer.pdfViewer).toBeTruthy();
     });
   });
 });

@@ -40,3 +40,12 @@ Feature: Loading documents
     When I switch to the protected document with password "secret"
     Then after-load-complete reports 3 pages
     And the text layer shows "alpha marker text"
+
+  Scenario: A viewer that starts hidden loads once it is shown
+    Given the harness is open with the viewer hidden
+    When I wait 500 ms
+    Then after-load-complete was emitted 0 times
+    When the viewer is shown from outside Angular
+    Then after-load-complete reports 3 pages
+    And page-rendered is emitted
+    And the canvas of page 1 is visible and not empty

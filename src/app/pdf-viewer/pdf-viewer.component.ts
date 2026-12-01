@@ -2,7 +2,6 @@
  * Created by vadimdez on 21/06/16.
  */
 import {
-  AfterViewChecked,
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
@@ -85,7 +84,7 @@ export const enum RenderTextMode {
   providers: [ZoomService, PanService],
 })
 export class PdfViewerComponent
-  implements OnChanges, OnInit, OnDestroy, AfterViewChecked, AfterViewInit
+  implements OnChanges, OnInit, OnDestroy, AfterViewInit
 {
   static CSS_UNITS = 96.0 / 72.0;
   static BORDER_WIDTH = 9;
@@ -99,6 +98,7 @@ export class PdfViewerComponent
   pdfViewer!: PDFJSViewer.PDFViewer | PDFJSViewer.PDFSinglePageViewer;
 
   private isVisible = false;
+  private visibilityObserver?: ResizeObserver;
 
   private _cMapsUrl =
     typeof PDFJS !== 'undefined'
@@ -315,34 +315,13 @@ export class PdfViewerComponent
     assign(GlobalWorkerOptions, 'workerSrc', pdfWorkerSrc);
   }
 
-  ngAfterViewChecked(): void {
-    if (this.isInitialized) {
-      return;
-    }
-
-    const offset = this.pdfViewerContainer?.nativeElement.offsetParent;
-
-    if (this.isVisible === true && offset == null) {
-      this.isVisible = false;
-      return;
-    }
-
-    if (this.isVisible === false && offset != null) {
-      this.isVisible = true;
-
-      setTimeout(() => {
-        this.initialize();
-        this.ngOnChanges({ src: this.src } as any);
-      });
-    }
-  }
-
   ngAfterViewInit(): void {
     this.zoomService.initSettings(
       this.pdfViewerContainer?.nativeElement,
       this.isWheelZoom,
       this.isWheelCtrlZoom
     );
+    this.initializeWhenVisible();
   }
 
   ngOnInit(): void {
@@ -355,6 +334,7 @@ export class PdfViewerComponent
       this.updateSizeSub$.unsubscribe();
     }
 
+    this.visibilityObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
 
@@ -735,6 +715,39 @@ export class PdfViewerComponent
     this.isInitialized = true;
     this.initEventBus();
     this.setupViewer();
+  }
+
+  /**
+   * pdf.js can't lay out pages in a hidden container (e.g. an inactive tab), so
+   * the viewer starts once it is displayed. A ResizeObserver notices that without
+   * depending on the host's change detection, which may never run again for an
+   * OnPush or zoneless host. It reports once right after observe(), so a viewer
+   * that is already visible starts on the next frame.
+   */
+  private initializeWhenVisible(): void {
+    if (isSSR() || this.isInitialized) {
+      return;
+    }
+
+    const container = this.pdfViewerContainer.nativeElement;
+
+    this.visibilityObserver = new ResizeObserver(() => {
+      if (this.isInitialized || container.offsetParent == null) {
+        return;
+      }
+
+      this.visibilityObserver?.disconnect();
+      this.visibilityObserver = undefined;
+
+      // ResizeObserver callbacks run outside the Angular zone; zone-based apps
+      // need the load and the outputs it emits inside it to see them.
+      this.ngZone.run(() => {
+        this.isVisible = true;
+        this.initialize();
+        this.ngOnChanges({ src: this.src } as any);
+      });
+    });
+    this.visibilityObserver.observe(container);
   }
 
   private setupResizeListener(): void {
