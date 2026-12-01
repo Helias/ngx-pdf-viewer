@@ -5,11 +5,12 @@
 
 PDF viewer component for Angular, built on [pdf.js](https://github.com/mozilla/pdf.js).
 
-ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez), which has not been updated since December 2024. It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer templates keep working after switching the package name (see [Migrating from ng2-pdf-viewer](#migrating-from-ng2-pdf-viewer) for what changes). On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
+ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez). It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer templates keep working after switching the package name (see [Migrating from ng2-pdf-viewer](#migrating-from-ng2-pdf-viewer) for what changes). On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
 
 ## Overview
 
 - [Install](#install)
+- [Angular compatibility](#angular-compatibility)
 - [Migrating from ng2-pdf-viewer](#migrating-from-ng2-pdf-viewer)
 - [Usage](#usage)
 - [Zoom and pan](#zoom-and-pan)
@@ -27,11 +28,26 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 npm install @helias32/ngx-pdf-viewer
 ```
 
-The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 17.3 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
+The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 17.3 or later, see [Angular compatibility](#angular-compatibility).
 
 pdf.js 6 needs Chrome 125+ or Safari 18+. Version 1.x of this package (pdf.js 4.8) is the one to use for older browsers.
 
 See the [changelog](CHANGELOG.md) when upgrading from 1.x.
+
+## Angular compatibility
+
+| ngx-pdf-viewer | Angular                     | pdf.js (`pdfjs-dist`) | TypeScript without `skipLibCheck` |
+| -------------- | --------------------------- | --------------------- | --------------------------------- |
+| 2.x            | 16 or newer (built with 22) | 6.5.438               | 5.9 or newer                      |
+| 1.x            | 16 or newer (built with 16) | 4.8.69                | 5.6 or newer                      |
+
+The next major, not released yet, needs Angular 17.3 or newer and otherwise has the same requirements as 2.x.
+
+The packages are partial Ivy compiled: your app's Angular compiler links them at build time, so they also work on Angular versions newer than the one they were built with. Angular 15 and older can't compile them.
+
+The last column is the TypeScript version the pdf.js type definitions need. On an older TypeScript, set `"skipLibCheck": true` in your `tsconfig.json`. With 2.x that is Angular 20.1 and older, or Angular 20.2 on TypeScript 5.8. With 1.x it is Angular 18 and older, or Angular 19 on TypeScript 5.5. Recent `ng new` projects already set it.
+
+For Angular 15 and older, stay on the original [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer): its 9.x releases were built with Angular 13.
 
 ## Migrating from ng2-pdf-viewer
 
