@@ -266,6 +266,7 @@ describe(PdfViewerComponent.name, () => {
 
     it('should start once a hidden viewer is shown, without change detection', async () => {
       const fixture = TestBed.createComponent(HiddenHostComponent);
+      fixture.detectChanges();
       await fixture.whenStable();
       await nextFrames();
 
