@@ -41,7 +41,7 @@ See the [changelog](CHANGELOG.md) when upgrading from 1.x.
 | 2.x            | 16 or newer (built with 22) | 6.5.438               | 5.9 or newer                      |
 | 1.x            | 16 or newer (built with 16) | 4.8.69                | 5.6 or newer                      |
 
-The next major, not released yet, needs Angular 17.3 or newer.
+The next major, not released yet, needs Angular 17.3 or newer and otherwise has the same requirements as 2.x.
 
 The packages are partial Ivy compiled: your app's Angular compiler links them at build time, so they also work on Angular versions newer than the one they were built with. Angular 15 and older can't compile them.
 
