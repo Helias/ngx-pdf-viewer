@@ -46,14 +46,6 @@ module.exports = tseslint.config(
     },
   },
   {
-    // The e2e harness mutates its state from pdf.js callbacks and relies on
-    // eager change detection.
-    files: ['e2e/harness/**/*.ts'],
-    rules: {
-      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
-    },
-  },
-  {
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-empty-function': 'off',
