@@ -57,7 +57,10 @@ class VisibleHostComponent {
 
 @Component({
   template: `
-    <pdf-viewer [(page)]="page" (pageChange)="changes.push($event)"></pdf-viewer>
+    <pdf-viewer
+      [(page)]="page"
+      (pageChange)="changes.push($event)"
+    ></pdf-viewer>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerComponent],

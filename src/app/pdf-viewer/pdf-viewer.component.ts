@@ -155,8 +155,9 @@ export class PdfViewerComponent
   );
   /**
    * Parsed and clamped to the document's pages in ngOnChanges. Also the
-   * pageChange output: the clamped page and the page scrolled to are reported
-   * through it in a later task, unless it already holds that page.
+   * pageChange output: the clamped page and the page scrolled to are set from
+   * a setTimeout, so they emit asynchronously, and only if they differ from
+   * the current value.
    */
   readonly page = model<number | string | any>(1);
   readonly renderText = input(true, { alias: 'render-text' });
