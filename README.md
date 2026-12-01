@@ -735,7 +735,7 @@ To copy the first three from `node_modules` at build time, add them to the `asse
 ]
 ```
 
-Then use `(window as any).pdfWorkerSrc = '/assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"` and `wasmUrl: 'assets/pdfjs/wasm/'`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
+Then use `(window as any).pdfWorkerSrc = 'assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"` and `wasmUrl: 'assets/pdfjs/wasm/'`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
 
 ## Search in the PDF
 
