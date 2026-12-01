@@ -6,14 +6,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  EventEmitter,
   inject,
-  Input,
+  input,
+  model,
   NgZone,
   OnChanges,
   OnDestroy,
   OnInit,
-  Output,
+  output,
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
@@ -59,6 +59,8 @@ if (typeof Promise.withResolvers === 'undefined' && window) {
   };
 }
 
+const toBoolean = (value: boolean): boolean => Boolean(value);
+
 export const enum RenderTextMode {
   DISABLED,
   ENABLED,
@@ -101,33 +103,17 @@ export class PdfViewerComponent
   private visibilityObserver?: ResizeObserver;
   private isDestroyed = false;
 
-  private _cMapsUrl =
-    typeof PDFJS !== 'undefined'
-      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/cmaps/`
-      : null;
-  private _wasmUrl =
-    typeof PDFJS !== 'undefined'
-      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`
-      : undefined;
   private readonly defaultImageResourcesPath =
     typeof PDFJS !== 'undefined'
       ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/web/images/`
       : undefined;
-  private _imageResourcesPath = this.defaultImageResourcesPath;
-  private _renderText = true;
-  private _renderTextMode: RenderTextMode = RenderTextMode.ENABLED;
-  private _stickToPage = false;
-  private _originalSize = true;
+  private _wasmUrl =
+    typeof PDFJS !== 'undefined'
+      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`
+      : undefined;
   private _pdf: PDFDocumentProxy | undefined;
   private _page = 1;
-
-  private _zoomScale: ZoomScale = 'page-width';
   private _rotation = 0;
-  private _showAll = true;
-  private _canAutoResize = true;
-  private _fitToPage = false;
-  private _externalLinkTarget = 'blank';
-  private _showBorders = false;
   private lastLoaded!: string | Uint8Array | PDFSource | null;
   private _latestScrolledPage!: number;
 
@@ -137,142 +123,80 @@ export class PdfViewerComponent
   private destroy$ = new Subject<void>();
   private updateSizeSub$: Subscription | null = null;
 
-  @Output('after-load-complete') afterLoadComplete =
-    new EventEmitter<PDFDocumentProxy>();
-  @Output('page-rendered') pageRendered = new EventEmitter<CustomEvent>();
-  @Output('pages-initialized') pageInitialized =
-    new EventEmitter<CustomEvent>();
-  @Output('text-layer-rendered') textLayerRendered =
-    new EventEmitter<CustomEvent>();
-  @Output('error') onError = new EventEmitter<any>();
-  @Output('on-progress') onProgress = new EventEmitter<PDFProgressData>();
-  @Output() pageChange: EventEmitter<number> = new EventEmitter<number>(true);
-  @Input() src?: string | Uint8Array | PDFSource;
+  readonly afterLoadComplete = output<PDFDocumentProxy>({
+    alias: 'after-load-complete',
+  });
+  readonly pageRendered = output<CustomEvent>({ alias: 'page-rendered' });
+  readonly pageInitialized = output<CustomEvent>({
+    alias: 'pages-initialized',
+  });
+  readonly textLayerRendered = output<CustomEvent>({
+    alias: 'text-layer-rendered',
+  });
+  readonly onError = output<any>({ alias: 'error' });
+  readonly onProgress = output<PDFProgressData>({ alias: 'on-progress' });
+  /**
+   * Emitted after every re-layout, even with an unchanged zoom, which a
+   * model() would skip. That's why [(zoom)] is an input plus this output.
+   */
+  readonly zoomChange = output<number>();
 
-  @Input('c-maps-url')
-  set cMapsUrl(cMapsUrl: string) {
-    this._cMapsUrl = cMapsUrl;
-  }
-
-  @Input('image-resources-path')
-  set imageResourcesPath(imageResourcesPath: string) {
-    this._imageResourcesPath =
-      imageResourcesPath || this.defaultImageResourcesPath;
-  }
-
-  @Input('page')
-  set page(_page: number | string | any) {
-    _page = parseInt(_page, 10) || 1;
-    const originalPage = _page;
-
-    if (this._pdf) {
-      _page = this.getValidPageNumber(_page);
-    }
-
-    this._page = _page;
-    if (originalPage !== _page) {
-      this.pageChange.emit(_page);
-    }
-  }
-
-  @Input('render-text')
-  set renderText(renderText: boolean) {
-    this._renderText = renderText;
-  }
-
-  @Input('render-text-mode')
-  set renderTextMode(renderTextMode: RenderTextMode) {
-    this._renderTextMode = renderTextMode;
-  }
-
-  @Input('original-size')
-  set originalSize(originalSize: boolean) {
-    this._originalSize = originalSize;
-  }
-
-  @Input('show-all')
-  set showAll(value: boolean) {
-    this._showAll = value;
-  }
-
-  @Input('stick-to-page')
-  set stickToPage(value: boolean) {
-    this._stickToPage = value;
-  }
-
-  @Input()
-  set zoom(value: number) {
-    if (value <= 0) {
-      return;
-    }
-
-    this.zoomService.zoom = value;
-    this.zoomService.limitZoom();
-  }
-  get zoom(): number {
-    return this.zoomService.zoom;
-  }
-  @Output() zoomChange = new EventEmitter<number>();
-
-  @Input('zoom-scale')
-  set zoomScale(value: ZoomScale) {
-    this._zoomScale = value;
-  }
-  get zoomScale(): ZoomScale {
-    return this._zoomScale;
-  }
-
-  @Input('rotation')
-  set rotation(value: number) {
-    if (!(typeof value === 'number' && value % 90 === 0)) {
-      console.warn('Invalid pages rotation angle.');
-      return;
-    }
-
-    this._rotation = value;
-  }
-
-  @Input('external-link-target')
-  set externalLinkTarget(value: string) {
-    this._externalLinkTarget = value;
-  }
-
-  @Input('autoresize')
-  set autoresize(value: boolean) {
-    this._canAutoResize = Boolean(value);
-  }
-
-  @Input('fit-to-page')
-  set fitToPage(value: boolean) {
-    this._fitToPage = Boolean(value);
-  }
-
-  @Input('show-borders')
-  set showBorders(value: boolean) {
-    this._showBorders = Boolean(value);
-  }
-
-  @Input() isWheelZoom = true;
-  @Input() isWheelCtrlZoom = true;
-  @Input() isOptimizeZoom = true;
-  @Input('minZoom') set minZoom(value: number) {
-    this.zoomService.minZoom = value;
-    this.zoomService.limitZoom();
-  }
-  @Input('maxZoom') set maxZoom(value: number) {
-    this.zoomService.maxZoom = value;
-    this.zoomService.limitZoom();
-  }
-  @Input('enablePan') set enablePan(enablePan: boolean) {
-    this.panService.enablePan = enablePan;
-
-    const cursor = enablePan ? 'grab' : 'default';
-    if (this.pdfViewerContainer?.nativeElement) {
-      this.pdfViewerContainer.nativeElement.style.cursor = cursor;
-    }
-  }
-  @Input() disableStream = false;
-  @Input() disableRange = false;
+  readonly src = input<string | Uint8Array | PDFSource>();
+  readonly cMapsUrl = input<string | null>(
+    typeof PDFJS !== 'undefined'
+      ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/cmaps/`
+      : null,
+    { alias: 'c-maps-url' }
+  );
+  /** An empty path falls back to the default. */
+  readonly imageResourcesPath = input<string | undefined>(
+    this.defaultImageResourcesPath,
+    { alias: 'image-resources-path' }
+  );
+  /**
+   * Parsed and clamped to the document's pages in ngOnChanges. Also the
+   * pageChange output: the clamped page and the page scrolled to are set from
+   * a setTimeout, so they emit asynchronously, and only if they differ from
+   * the current value.
+   */
+  readonly page = model<number | string | any>(1);
+  readonly renderText = input(true, { alias: 'render-text' });
+  readonly renderTextMode = input<RenderTextMode>(RenderTextMode.ENABLED, {
+    alias: 'render-text-mode',
+  });
+  readonly originalSize = input(true, { alias: 'original-size' });
+  readonly showAll = input(true, { alias: 'show-all' });
+  readonly stickToPage = input(false, { alias: 'stick-to-page' });
+  /**
+   * Only applied when it changes, so wheel and pinch zoom can move away from
+   * it. Values <= 0 are ignored.
+   */
+  readonly zoom = input<number>(1);
+  readonly zoomScale = input<ZoomScale>('page-width', {
+    alias: 'zoom-scale',
+  });
+  /** Angles that aren't a multiple of 90 are ignored with a warning. */
+  readonly rotation = input<number>(0);
+  readonly externalLinkTarget = input<string>('blank', {
+    alias: 'external-link-target',
+  });
+  readonly autoresize = input(true, { transform: toBoolean });
+  readonly fitToPage = input(false, {
+    alias: 'fit-to-page',
+    transform: toBoolean,
+  });
+  readonly showBorders = input(false, {
+    alias: 'show-borders',
+    transform: toBoolean,
+  });
+  readonly isWheelZoom = input(true);
+  readonly isWheelCtrlZoom = input(true);
+  readonly isOptimizeZoom = input(true);
+  readonly minZoom = input<number>(0);
+  readonly maxZoom = input<number>(0);
+  readonly enablePan = input(false);
+  readonly disableStream = input(false);
+  readonly disableRange = input(false);
 
   static getLinkTarget(type: string) {
     switch (type) {
@@ -326,8 +250,8 @@ export class PdfViewerComponent
   ngAfterViewInit(): void {
     this.zoomService.initSettings(
       this.pdfViewerContainer?.nativeElement,
-      this.isWheelZoom,
-      this.isWheelCtrlZoom
+      this.isWheelZoom(),
+      this.isWheelCtrlZoom()
     );
     this.initializeWhenVisible();
   }
@@ -353,6 +277,8 @@ export class PdfViewerComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    this.applyInputChanges(changes);
+
     if (isSSR() || !this.isVisible) {
       return;
     }
@@ -379,6 +305,85 @@ export class PdfViewerComponent
     }
   }
 
+  /**
+   * These inputs take effect as soon as they change, even before the viewer is
+   * visible or has a document.
+   */
+  private applyInputChanges(changes: SimpleChanges): void {
+    if ('page' in changes) {
+      this.setPage(this.page());
+    }
+
+    if ('zoom' in changes) {
+      this.setZoom(this.zoom());
+    }
+
+    if ('rotation' in changes) {
+      this.setRotation(this.rotation());
+    }
+
+    if ('minZoom' in changes) {
+      this.zoomService.minZoom = this.minZoom();
+      this.zoomService.limitZoom();
+    }
+
+    if ('maxZoom' in changes) {
+      this.zoomService.maxZoom = this.maxZoom();
+      this.zoomService.limitZoom();
+    }
+
+    if ('enablePan' in changes) {
+      const enablePan = this.enablePan();
+      this.panService.enablePan = enablePan;
+
+      const cursor = enablePan ? 'grab' : 'default';
+      if (this.pdfViewerContainer?.nativeElement) {
+        this.pdfViewerContainer.nativeElement.style.cursor = cursor;
+      }
+    }
+  }
+
+  private setZoom(value: number): void {
+    if (value <= 0) {
+      return;
+    }
+
+    this.zoomService.zoom = value;
+    this.zoomService.limitZoom();
+  }
+
+  private setRotation(value: number): void {
+    if (!(typeof value === 'number' && value % 90 === 0)) {
+      console.warn('Invalid pages rotation angle.');
+      return;
+    }
+
+    this._rotation = value;
+  }
+
+  /** Parses the page, clamps it to the loaded document and reports a clamped page. */
+  private setPage(_page: number | string | any): void {
+    _page = parseInt(_page, 10) || 1;
+    const originalPage = _page;
+
+    if (this._pdf) {
+      _page = this.getValidPageNumber(_page);
+    }
+
+    this._page = _page;
+    if (originalPage !== _page) {
+      this.reportPage(_page);
+    }
+  }
+
+  private reportPage(page: number): void {
+    setTimeout(() => {
+      if (!this.isDestroyed) {
+        this.page.set(page);
+      }
+    });
+  }
+
   updateSize(): void {
     if (this.updateSizeSub$) {
       this.updateSizeSub$.unsubscribe();
@@ -391,7 +396,7 @@ export class PdfViewerComponent
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ([page]: [PDFPageProxy, void]) => {
-          if (this.isOptimizeZoom || this.isWheelZoom) {
+          if (this.isOptimizeZoom() || this.isWheelZoom()) {
             this.zoomService.saveScrollPosition(
               this.pdfViewerContainer?.nativeElement
             );
@@ -408,14 +413,14 @@ export class PdfViewerComponent
 
           // Scale the document when it shouldn't be in original size or doesn't fit into the viewport
           if (
-            !this._originalSize ||
-            (this._fitToPage &&
+            !this.originalSize() ||
+            (this.fitToPage() &&
               viewportWidth >
                 this.pdfViewerContainer?.nativeElement.clientWidth)
           ) {
             const viewPort = page.getViewport({ scale: 1, rotation });
             scale = this.getScale(viewPort.width, viewPort.height);
-            stickToPage = !this._stickToPage;
+            stickToPage = !this.stickToPage();
           }
 
           this.pdfViewer.currentScale = scale;
@@ -426,7 +431,7 @@ export class PdfViewerComponent
               ignoreDestinationZoom: true,
             });
 
-          if (this.isOptimizeZoom || this.isWheelZoom) {
+          if (this.isOptimizeZoom() || this.isWheelZoom()) {
             this.zoomService.restoreScrollPosition(
               this.pdfViewerContainer?.nativeElement
             );
@@ -460,7 +465,7 @@ export class PdfViewerComponent
 
   private getPDFLinkServiceConfig(): { externalLinkTarget?: number } {
     const linkTarget = PdfViewerComponent.getLinkTarget(
-      this._externalLinkTarget
+      this.externalLinkTarget()
     );
 
     if (linkTarget) {
@@ -494,7 +499,7 @@ export class PdfViewerComponent
 
         this.pageScrollTimeout = window.setTimeout(() => {
           this._latestScrolledPage = pageNumber;
-          this.pageChange.emit(pageNumber);
+          this.reportPage(pageNumber);
         }, 100);
       });
 
@@ -520,14 +525,15 @@ export class PdfViewerComponent
     return {
       eventBus: this.eventBus,
       container: this.element.nativeElement.querySelector('div')!,
-      removePageBorders: !this._showBorders,
+      removePageBorders: !this.showBorders(),
       linkService: this.pdfLinkService,
-      textLayerMode: this._renderText
-        ? this._renderTextMode
+      textLayerMode: this.renderText()
+        ? this.renderTextMode()
         : RenderTextMode.DISABLED,
       findController: this.pdfFindController,
       l10n: new PDFJSViewer.GenericL10n('en'),
-      imageResourcesPath: this._imageResourcesPath,
+      imageResourcesPath:
+        this.imageResourcesPath() || this.defaultImageResourcesPath,
       annotationEditorMode: PDFJS.AnnotationEditorType.DISABLE,
       // pdf.js 5.1+ turns URL-like text into links by default; ngx-pdf-viewer 1.x did not.
       enableAutoLinking: false,
@@ -541,7 +547,7 @@ export class PdfViewerComponent
 
     this.initPDFServices();
 
-    if (this._showAll) {
+    if (this.showAll()) {
       this.pdfViewer = new PDFJSViewer.PDFViewer(this.getPDFOptions());
     } else {
       this.pdfViewer = new PDFJSViewer.PDFSinglePageViewer(
@@ -566,7 +572,8 @@ export class PdfViewerComponent
   }
 
   private getDocumentParams(): DocumentInitParameters {
-    const srcType = typeof this.src;
+    const src = this.src();
+    const srcType = typeof src;
 
     const params: any = {
       enableXfa: true,
@@ -574,33 +581,36 @@ export class PdfViewerComponent
       wasmUrl: this._wasmUrl,
     };
 
-    if (this._cMapsUrl) {
-      params.cMapUrl = this._cMapsUrl;
+    const cMapsUrl = this.cMapsUrl();
+    if (cMapsUrl) {
+      params.cMapUrl = cMapsUrl;
       params.cMapPacked = true;
     }
 
     if (srcType === 'string') {
-      params.url = this.src;
+      params.url = src;
     } else if (srcType === 'object') {
-      if ((this.src as any).byteLength !== undefined) {
-        params.data = this.src;
+      if ((src as any).byteLength !== undefined) {
+        params.data = src;
       } else {
-        Object.assign(params, this.src);
+        Object.assign(params, src);
       }
     }
 
-    params.disableStream = this.disableStream;
-    params.disableRange = this.disableRange;
+    params.disableStream = this.disableStream();
+    params.disableRange = this.disableRange();
 
     return params;
   }
 
   private loadPDF(): void {
-    if (!this.src) {
+    const src = this.src();
+
+    if (!src) {
       return;
     }
 
-    if (this.lastLoaded === this.src) {
+    if (this.lastLoaded === src) {
       this.update();
       return;
     }
@@ -614,8 +624,6 @@ export class PdfViewerComponent
     this.loadingTask!.onProgress = (progressData: PDFProgressData) => {
       this.onProgress.emit(progressData);
     };
-
-    const src = this.src;
 
     from(this.loadingTask!.promise as Promise<PDFDocumentProxy>)
       .pipe(takeUntil(this.destroy$))
@@ -637,7 +645,7 @@ export class PdfViewerComponent
   }
 
   private update(): void {
-    this.page = this._page;
+    this.setPage(this._page);
 
     this.render();
   }
@@ -655,7 +663,7 @@ export class PdfViewerComponent
       );
     }
 
-    if (this._stickToPage) {
+    if (this.stickToPage()) {
       setTimeout(() => {
         this.pdfViewer.currentPageNumber = this._page;
       });
@@ -673,7 +681,7 @@ export class PdfViewerComponent
   }
 
   private getScale(viewportWidth: number, viewportHeight: number): number {
-    const borderSize = this._showBorders
+    const borderSize = this.showBorders()
       ? 2 * PdfViewerComponent.BORDER_WIDTH
       : 0;
     const pdfContainerWidth =
@@ -691,7 +699,7 @@ export class PdfViewerComponent
     }
 
     let ratio: number;
-    switch (this._zoomScale) {
+    switch (this.zoomScale()) {
       case 'page-fit':
         ratio = Math.min(
           pdfContainerHeight / viewportHeight,
@@ -756,7 +764,7 @@ export class PdfViewerComponent
       this.ngZone.run(() => {
         this.isVisible = true;
         this.initialize();
-        this.ngOnChanges({ src: this.src } as any);
+        this.ngOnChanges({ src: this.src() } as any);
       });
     };
 
@@ -781,7 +789,7 @@ export class PdfViewerComponent
       fromEvent(window, 'resize')
         .pipe(
           debounceTime(100),
-          filter(() => this._canAutoResize && !!this._pdf),
+          filter(() => this.autoresize() && !!this._pdf),
           takeUntil(this.destroy$)
         )
         .subscribe(() => {

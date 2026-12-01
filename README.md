@@ -5,7 +5,7 @@
 
 PDF viewer component for Angular, built on [pdf.js](https://github.com/mozilla/pdf.js).
 
-ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez), which has not been updated since December 2024. It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer code works unchanged after switching the package name. On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
+ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez), which has not been updated since December 2024. It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer templates keep working after switching the package name (see [Migrating from ng2-pdf-viewer](#migrating-from-ng2-pdf-viewer) for what changes). On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
 
 ## Overview
 
@@ -27,7 +27,7 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 npm install @helias32/ngx-pdf-viewer
 ```
 
-The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 16 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
+The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 17.3 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
 
 pdf.js 6 needs Chrome 125+ or Safari 18+. Version 1.x of this package (pdf.js 4.8) is the one to use for older browsers.
 
@@ -49,7 +49,7 @@ See the [changelog](CHANGELOG.md) when upgrading from 1.x.
    + import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
    ```
 
-Nothing else changes: the API is the same as ng2-pdf-viewer 10.4.0. `PdfViewerModule` still works but is deprecated, so when you can, import `PdfViewerComponent` instead (see [Usage](#usage)). Note that mouse-wheel zoom with `Ctrl` is enabled by default; set `[isWheelZoom]="false"` to turn it off.
+Your templates keep working: the inputs and outputs have the same names as in ng2-pdf-viewer 10.4.0. One difference you can see from a template is that `(pageChange)` no longer fires for a page that `[page]` already holds. This package needs Angular 17.3 or later, and code that uses the component instance directly, for example to set or read inputs or to use the outputs as RxJS observables, has to change. The [changelog](CHANGELOG.md) lists all breaking changes from 2.0.0 on. `PdfViewerModule` still works but is deprecated, so when you can, import `PdfViewerComponent` instead (see [Usage](#usage)). Note that mouse-wheel zoom with `Ctrl` is enabled by default; set `[isWheelZoom]="false"` to turn it off.
 
 ## Usage
 
@@ -113,6 +113,8 @@ export class AppComponent {
 Pinch-to-zoom is always active on touch screens.
 
 ## Options
+
+The options are signal inputs and outputs. To set an input from code, call `componentRef.setInput()` with its template name, for example `setInput('page', 2)`.
 
 - [[src]](#src)
 - [[(page)]](#page)

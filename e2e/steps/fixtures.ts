@@ -247,7 +247,7 @@ export class Harness {
         };
       });
       return {
-        zoom: viewer.zoom,
+        zoom: viewer.zoomService.zoom,
         scale: viewer.pdfViewer.currentScale,
         currentPage: viewer.pdfViewer.currentPageNumber,
         scrollTop: c.scrollTop,
