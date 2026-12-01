@@ -1,4 +1,4 @@
-import { Harness, Then, When, expect } from './fixtures';
+import { Given, Harness, JPX, Then, When, expect } from './fixtures';
 
 const link = (harness: Harness, href: string) =>
   harness.page.locator(`#viewer .annotationLayer a[href="${href}"]`);
@@ -97,5 +97,26 @@ Then(
     await expect
       .poll(() => findController(harness, 'selected'))
       .toEqual({ pageIdx: page - 1, matchIdx: match - 1 });
+  },
+);
+
+Given('the viewer is loaded with the JPEG 2000 document', async ({ harness }) => {
+  await harness.load({ src: JPX });
+});
+
+Then(
+  'the centre of the canvas of page {int} is {int}, {int}, {int}',
+  async ({ harness }, n: number, r: number, g: number, b: number) => {
+    const canvas = harness.page.locator(`#viewer .page[data-page-number="${n}"] canvas`);
+    await expect
+      .poll(() =>
+        canvas.evaluate((c: HTMLCanvasElement) => {
+          const pixel = c
+            .getContext('2d')!
+            .getImageData(c.width / 2, c.height / 2, 1, 1).data;
+          return Array.from(pixel.slice(0, 3));
+        }),
+      )
+      .toEqual([r, g, b]);
   },
 );

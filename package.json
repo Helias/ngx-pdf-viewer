@@ -1,6 +1,6 @@
 {
   "name": "@helias32/ngx-pdf-viewer",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Angular component for rendering PDF, with pinch-to-zoom and mouse-wheel zoom. Maintained continuation of ng2-pdf-viewer.",
   "license": "MIT",
   "scripts": {
@@ -41,7 +41,7 @@
   },
   "homepage": "https://github.com/Helias/ngx-pdf-viewer#readme",
   "dependencies": {
-    "pdfjs-dist": "4.8.69",
+    "pdfjs-dist": "6.5.438",
     "tslib": "2.8.1"
   },
   "devDependencies": {

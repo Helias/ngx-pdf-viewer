@@ -4,8 +4,8 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { PdfViewerComponent } from './pdf-viewer.component';
 import { PdfViewerModule } from './pdf-viewer.module';
 
-import * as PDFJS from 'pdfjs-dist';
-import { GlobalWorkerOptions } from 'pdfjs-dist';
+import * as PDFJS from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PanService } from './services/pan.service';
 import { ZoomService } from './services/zoom.service';
 
@@ -92,6 +92,7 @@ describe(PdfViewerComponent.name, () => {
   describe('getDocumentParams', () => {
     const src = 'https://localhost:4200/test.pdf';
     const cMapUrl = 'assets/';
+    const wasmUrl = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`;
 
     it('should check default url', () => {
       expect((pdfViewer as any)._cMapsUrl).toBe(
@@ -99,11 +100,25 @@ describe(PdfViewerComponent.name, () => {
       );
     });
 
-    it('should return src', () => {
+    it('should leave out the cmaps without a cmaps url', () => {
       pdfViewer.cMapsUrl = '';
       pdfViewer.src = src;
 
-      expect((pdfViewer as any).getDocumentParams()).toBe(src);
+      expect((pdfViewer as any).getDocumentParams()).toEqual({
+        url: src,
+        enableXfa: true,
+        wasmUrl,
+        disableStream: false,
+        disableRange: false,
+      });
+    });
+
+    it('should let src override the wasm url', () => {
+      pdfViewer.src = { url: src, wasmUrl: '/assets/wasm/' };
+
+      expect((pdfViewer as any).getDocumentParams().wasmUrl).toBe(
+        '/assets/wasm/'
+      );
     });
 
     it('should return object', () => {
@@ -115,7 +130,7 @@ describe(PdfViewerComponent.name, () => {
         cMapUrl,
         cMapPacked: true,
         enableXfa: true,
-        isEvalSupported: false,
+        wasmUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -130,7 +145,7 @@ describe(PdfViewerComponent.name, () => {
         cMapUrl,
         cMapPacked: true,
         enableXfa: true,
-        isEvalSupported: false,
+        wasmUrl,
         disableStream: false,
         disableRange: false,
       });
@@ -146,7 +161,7 @@ describe(PdfViewerComponent.name, () => {
         cMapUrl,
         cMapPacked: true,
         enableXfa: true,
-        isEvalSupported: false,
+        wasmUrl,
         disableStream: false,
         disableRange: false,
       });
