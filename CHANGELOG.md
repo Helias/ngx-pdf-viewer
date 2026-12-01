@@ -1,12 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- `PdfViewerModule` is deprecated. Add `PdfViewerComponent` to your `imports` instead. The module still works and will be removed in a future major version.
-- A viewer that starts hidden (for example in an inactive tab) now loads as soon as it is shown, even when nothing runs change detection in its host, as in OnPush or zoneless apps.
-- The viewer works in zoneless apps (`provideZonelessChangeDetection()`) as well as in apps that use zone.js.
-- `PdfViewerComponent` no longer has an `ngAfterViewChecked()` method. Code that called it, for example `super.ngAfterViewChecked()` in a subclass, has to drop the call.
-
 ## @helias32/ngx-pdf-viewer 2.0.0
 
 Breaking changes:
@@ -16,11 +9,15 @@ Breaking changes:
 - The component uses the legacy builds of pdf.js, which carry the polyfills pdf.js 6 needs on those browsers. pdf.js 6 makes the bundle about 280 kB bigger minified (about 90 kB gzipped) than with 1.x, about 100 kB of it from those polyfills.
 - The `PDFDocumentProxy` emitted by `(after-load-complete)` no longer has `destroy()`. Use `pdf.loadingTask.destroy()`.
 - Built with Angular 22. It still works with Angular 16 or later, which is now declared in `peerDependencies` (with `rxjs` 6.5.3+ or 7.4+).
+- `PdfViewerComponent` no longer has an `ngAfterViewChecked()` method. Code that called it, for example `super.ngAfterViewChecked()` in a subclass, has to drop the call.
 
 Other changes:
 
 - Working on this repository needs Node.js ^22.22.3, ^24.15.0 or >=26.
-- `PdfViewerComponent` is standalone. Import `PdfViewerModule` as before, or the component directly.
+- `PdfViewerComponent` is standalone and uses OnPush change detection. Add `PdfViewerComponent` to your `imports`.
+- `PdfViewerModule` is deprecated. The module still works and will be removed in a future major version.
+- The viewer works in zoneless apps (`provideZonelessChangeDetection()`) as well as in apps that use zone.js.
+- A viewer that starts hidden (for example in an inactive tab) now loads as soon as it is shown, even when nothing runs change detection in its host, as in OnPush or zoneless apps.
 - The viewer CSS follows pdf.js 6 (text, annotation and XFA layers, page sizing). Pages are sized by pdf.js's `--total-scale-factor`, `--user-unit` and `--scale-round-x/y` variables.
 - `enableXfa`, `disableStream` and `disableRange` now also apply when `[c-maps-url]` is empty.
 - pdf.js 5.1+ turns URL-like text into links by default. The component turns that off, so documents look the same as with 1.x.
