@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `PdfViewerModule` is deprecated. Add `PdfViewerComponent` to your `imports` instead. The module still works and will be removed in a future major version.
+
 ## @helias32/ngx-pdf-viewer 2.0.0
 
 Breaking changes:

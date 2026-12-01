@@ -1,70 +1,119 @@
 /**
  * Created by vadimdez on 21/06/16.
  */
-import { CommonModule } from '@angular/common';
+import { JsonPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
-  OnInit,
-  ViewChild,
+  computed,
+  signal,
+  viewChild,
+  WritableSignal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-
-import { DemoMaterialModule } from './material.module';
+import { MatButton } from '@angular/material/button';
+import { MatOption } from '@angular/material/core';
 import {
-  PdfViewerModule,
+  MatFormField,
+  MatHint,
+  MatLabel,
+} from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
+import { MatInput } from '@angular/material/input';
+import { MatSelect } from '@angular/material/select';
+import {
+  MatDrawer,
+  MatDrawerContainer,
+  MatDrawerContent,
+} from '@angular/material/sidenav';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatToolbar, MatToolbarRow } from '@angular/material/toolbar';
+import { MatTooltip } from '@angular/material/tooltip';
+
+import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
+import {
   PDFDocumentProxy,
   PDFProgressData,
   PDFSource,
   ZoomScale,
-} from './pdf-viewer/pdf-viewer.module';
+} from './pdf-viewer/typings';
 
-import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
+const MOBILE_MAX_WIDTH = 768;
 
 @Component({
   selector: 'pdf-viewer-app',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, DemoMaterialModule, PdfViewerModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    JsonPipe,
+    MatButton,
+    MatDrawer,
+    MatDrawerContainer,
+    MatDrawerContent,
+    MatFormField,
+    MatHint,
+    MatIcon,
+    MatInput,
+    MatLabel,
+    MatOption,
+    MatSelect,
+    MatSlideToggle,
+    MatToolbar,
+    MatToolbarRow,
+    MatTooltip,
+    PdfViewerComponent,
+  ],
+  host: {
+    '(window:resize)': 'onResize($event)',
+  },
 })
-export class AppComponent implements OnInit {
-  pdfSrc: string | Uint8Array | PDFSource = './assets/pdf-test.pdf';
+export class AppComponent {
+  readonly pdfSrc = signal<string | Uint8Array | PDFSource>(
+    './assets/pdf-test.pdf'
+  );
   private uploadedPdf?: Uint8Array;
 
-  error: any;
-  page = 1;
-  rotation = 0;
-  zoom = 1.0;
-  zoomScale: ZoomScale = 'page-width';
-  originalSize = false;
-  pdf: any;
-  renderText = true;
-  progressData!: PDFProgressData;
-  isLoaded = false;
-  stickToPage = false;
-  showAll = true;
-  disableStream = false;
-  disableRange = false;
-  autoresize = true;
-  fitToPage = false;
-  outline!: any[];
-  isOutlineShown = false;
-  pdfQuery = '';
-  mobile = false;
-  minZoom = 0.1;
-  maxZoom = 10;
-  enablePan = false;
+  readonly error = signal<any>(null);
+  readonly page = signal(1);
+  readonly rotation = signal(0);
+  readonly zoom = signal(1.0);
+  readonly zoomScale = signal<ZoomScale>('page-width');
+  readonly originalSize = signal(false);
+  readonly pdf = signal<PDFDocumentProxy | undefined>(undefined);
+  readonly renderText = signal(true);
+  readonly progressData = signal<PDFProgressData | undefined>(undefined);
+  readonly isLoaded = signal(false);
+  readonly stickToPage = signal(false);
+  readonly showAll = signal(true);
+  readonly disableStream = signal(false);
+  readonly disableRange = signal(false);
+  readonly autoresize = signal(true);
+  readonly fitToPage = signal(false);
+  readonly outline = signal<any[]>([]);
+  readonly isOutlineShown = signal(false);
+  readonly pdfQuery = signal('');
+  readonly mobile = signal(window.screen.width <= MOBILE_MAX_WIDTH);
+  readonly minZoom = signal(0.1);
+  readonly maxZoom = signal(10);
+  readonly enablePan = signal(false);
 
-  @ViewChild(PdfViewerComponent)
-  private pdfComponent!: PdfViewerComponent;
+  readonly progressPercent = computed(() => {
+    const progress = this.progressData();
+    return progress
+      ? Math.round((progress.loaded / progress.total) * 100)
+      : 0;
+  });
 
-  ngOnInit(): void {
-    if (window.screen.width <= 768) {
-      this.mobile = true;
+  /** The URL field shows the URL of the current source, if it has one. */
+  readonly pdfUrl = computed(() => {
+    const src = this.pdfSrc();
+    if (typeof src === 'string') {
+      return src;
     }
-  }
+    return src instanceof Uint8Array ? '' : String(src.url ?? '');
+  });
+
+  private readonly pdfComponent = viewChild.required(PdfViewerComponent);
 
   // Load pdf
   loadPdf(): void {
@@ -76,7 +125,7 @@ export class AppComponent implements OnInit {
       console.log(xhr);
       if (xhr.status === 200) {
         const blob = new Blob([xhr.response], { type: 'application/pdf' });
-        this.pdfSrc = URL.createObjectURL(blob);
+        this.pdfSrc.set(URL.createObjectURL(blob));
       }
     };
 
@@ -90,34 +139,42 @@ export class AppComponent implements OnInit {
     (window as any).pdfWorkerSrc = '/lib/pdfjs-dist/build/pdf.worker.js';
   }
 
+  /** Number inputs report NaN while empty or half typed, keep the last valid value then. */
+  setNumber(target: WritableSignal<number>, event: Event): void {
+    const value = (event.target as HTMLInputElement).valueAsNumber;
+    if (!Number.isNaN(value)) {
+      target.set(value);
+    }
+  }
+
   incrementPage(amount: number): void {
-    this.page += amount;
+    this.page.update((page) => page + amount);
   }
 
   incrementZoom(amount: number): void {
-    this.zoom += amount;
+    this.zoom.update((zoom) => zoom + amount);
   }
 
   rotate(angle: number): void {
-    this.rotation += angle;
+    this.rotation.update((rotation) => rotation + angle);
   }
 
   /**
    * Render PDF preview on selecting file
    */
-  onFileSelected(): void {
-    const $pdf: any = document.querySelector('#file');
+  onFileSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
 
-    if (typeof FileReader !== 'undefined') {
+    if (file && typeof FileReader !== 'undefined') {
       const reader = new FileReader();
 
-      reader.onload = (e: any) => {
-        this.uploadedPdf = new Uint8Array(e.target.result);
+      reader.onload = () => {
+        this.uploadedPdf = new Uint8Array(reader.result as ArrayBuffer);
         // pdf.js detaches the bytes it is given, so keep the original for a reload with a password.
-        this.pdfSrc = this.uploadedPdf.slice();
+        this.pdfSrc.set(this.uploadedPdf.slice());
       };
 
-      reader.readAsArrayBuffer($pdf.files[0]);
+      reader.readAsArrayBuffer(file);
     }
   }
 
@@ -125,18 +182,18 @@ export class AppComponent implements OnInit {
    * Get pdf information after it's loaded
    * @param pdf pdf document proxy
    */
-  afterLoadComplete(pdf: PDFDocumentProxy) {
-    this.pdf = pdf;
+  afterLoadComplete(pdf: PDFDocumentProxy): void {
+    this.pdf.set(pdf);
 
-    this.loadOutline();
+    this.loadOutline(pdf);
   }
 
   /**
    * Get outline
    */
-  loadOutline(): void {
-    this.pdf.getOutline().then((outline: any[]) => {
-      this.outline = outline;
+  loadOutline(pdf: PDFDocumentProxy): void {
+    pdf.getOutline().then((outline: any[] | null) => {
+      this.outline.set(outline ?? []);
     });
   }
 
@@ -146,7 +203,7 @@ export class AppComponent implements OnInit {
    * @param error error message
    */
   onError(error: any): void {
-    this.error = error; // set error
+    this.error.set(error);
 
     if (error.name === 'PasswordException') {
       const password = prompt(
@@ -154,21 +211,22 @@ export class AppComponent implements OnInit {
       );
 
       if (password) {
-        this.error = null;
+        this.error.set(null);
         this.setPassword(password);
       }
     }
   }
 
   setPassword(password: string): void {
+    const src = this.pdfSrc();
     let newSrc: PDFSource;
 
-    if (typeof this.pdfSrc === 'string') {
-      newSrc = { url: this.pdfSrc };
-    } else if (this.pdfSrc instanceof Uint8Array) {
-      newSrc = { data: (this.uploadedPdf ?? this.pdfSrc).slice() };
+    if (typeof src === 'string') {
+      newSrc = { url: src };
+    } else if (src instanceof Uint8Array) {
+      newSrc = { data: (this.uploadedPdf ?? src).slice() };
     } else {
-      newSrc = { ...this.pdfSrc };
+      newSrc = { ...src };
       if (newSrc.data && this.uploadedPdf) {
         newSrc.data = this.uploadedPdf.slice();
       }
@@ -176,7 +234,7 @@ export class AppComponent implements OnInit {
 
     newSrc.password = password;
 
-    this.pdfSrc = newSrc;
+    this.pdfSrc.set(newSrc);
   }
 
   /**
@@ -185,14 +243,10 @@ export class AppComponent implements OnInit {
    */
   onProgress(progressData: PDFProgressData): void {
     console.log(progressData);
-    this.progressData = progressData;
+    this.progressData.set(progressData);
 
-    this.isLoaded = progressData.loaded >= progressData.total;
-    this.error = null; // clear error
-  }
-
-  getInt(value: number): number {
-    return Math.round(value);
+    this.isLoaded.set(progressData.loaded >= progressData.total);
+    this.error.set(null);
   }
 
   /**
@@ -200,14 +254,14 @@ export class AppComponent implements OnInit {
    * @param destination pdf navigate to
    */
   navigateTo(destination: any): void {
-    this.pdfComponent.pdfLinkService.goToDestination(destination);
+    this.pdfComponent().pdfLinkService.goToDestination(destination);
   }
 
   /**
    * Scroll view
    */
   scrollToPage(): void {
-    this.pdfComponent.pdfViewer.scrollPageIntoView({
+    this.pdfComponent().pdfViewer.scrollPageIntoView({
       pageNumber: 3,
     });
   }
@@ -240,21 +294,19 @@ export class AppComponent implements OnInit {
   }
 
   searchQueryChanged(newQuery: string): void {
-    const type = newQuery !== this.pdfQuery ? '' : 'again';
-    this.pdfQuery = newQuery;
+    const type = newQuery !== this.pdfQuery() ? '' : 'again';
+    this.pdfQuery.set(newQuery);
 
-    this.pdfComponent.eventBus.dispatch('find', {
+    this.pdfComponent().eventBus.dispatch('find', {
       type,
-      query: this.pdfQuery,
+      query: newQuery,
       highlightAll: true,
       caseSensitive: false,
       phraseSearch: true,
-      // findPrevious: undefined,
     });
   }
 
-  @HostListener('window:resize', ['$event'])
   onResize(event: Event): void {
-    this.mobile = (event.target as Window).innerWidth <= 768;
+    this.mobile.set((event.target as Window).innerWidth <= MOBILE_MAX_WIDTH);
   }
 }

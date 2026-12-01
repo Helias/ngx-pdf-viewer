@@ -46,14 +46,6 @@ module.exports = tseslint.config(
     },
   },
   {
-    // The demo app and the test hosts mutate their state from pdf.js callbacks
-    // and rely on eager change detection; only the library is OnPush.
-    files: ['src/app/app.component.ts', 'e2e/harness/**/*.ts', '**/*.spec.ts'],
-    rules: {
-      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
-    },
-  },
-  {
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-empty-function': 'off',

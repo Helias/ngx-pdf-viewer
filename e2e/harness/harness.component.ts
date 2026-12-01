@@ -1,9 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  NgZone,
-  ViewChild,
-  inject,
+  signal,
+  viewChild,
 } from '@angular/core';
 
 import { PdfViewerComponent } from '../../src/app/pdf-viewer/pdf-viewer.component';
@@ -11,9 +10,8 @@ import {
   PDFDocumentProxy,
   PDFProgressData,
   PDFSource,
-  PdfViewerModule,
   ZoomScale,
-} from '../../src/app/pdf-viewer/pdf-viewer.module';
+} from '../../src/app/pdf-viewer/typings';
 
 /**
  * Test-only host for the Playwright suite. Every viewer input is driven by
@@ -86,17 +84,18 @@ function readConfig(): HarnessConfig {
 
 @Component({
   selector: 'harness-root',
-  imports: [PdfViewerModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [PdfViewerComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (mounted) {
+    @if (mounted()) {
+      @let config = cfg();
       <pdf-viewer
         id="viewer"
         [style.width]="config.width"
         [style.height]="config.height"
         [src]="$any(config.src)"
-        [(page)]="config.page"
-        [(zoom)]="config.zoom"
+        [page]="config.page"
+        [zoom]="config.zoom"
         [zoom-scale]="config.zoomScale"
         [original-size]="config.originalSize"
         [show-all]="config.showAll"
@@ -120,19 +119,17 @@ function readConfig(): HarnessConfig {
         (text-layer-rendered)="record('text-layer-rendered', $event)"
         (error)="record('error', $event)"
         (on-progress)="record('on-progress', $event)"
-        (pageChange)="record('pageChange', $event)"
-        (zoomChange)="record('zoomChange', $event)"
+        (pageChange)="set({ page: $event }); record('pageChange', $event)"
+        (zoomChange)="set({ zoom: $event }); record('zoomChange', $event)"
       ></pdf-viewer>
     }
   `,
 })
 export class HarnessComponent {
-  private readonly zone = inject(NgZone);
+  private readonly viewerRef = viewChild(PdfViewerComponent);
+  protected readonly cfg = signal(readConfig());
+  protected readonly mounted = signal(true);
 
-  @ViewChild(PdfViewerComponent) viewer?: PdfViewerComponent;
-
-  config = readConfig();
-  mounted = true;
   events: HarnessEvent[] = [];
   pdf?: PDFDocumentProxy;
 
@@ -140,10 +137,16 @@ export class HarnessComponent {
     (window as any).harness = this;
   }
 
+  get viewer(): PdfViewerComponent | undefined {
+    return this.viewerRef();
+  }
+
+  get config(): HarnessConfig {
+    return this.cfg();
+  }
+
   set(patch: Partial<HarnessConfig>): void {
-    this.zone.run(() => {
-      this.config = { ...this.config, ...patch };
-    });
+    this.cfg.update((config) => ({ ...config, ...patch }));
   }
 
   async loadBytes(url: string): Promise<void> {
@@ -169,14 +172,12 @@ export class HarnessComponent {
     return this.outline().then((items: any[]) => {
       let item: any = { items };
       for (const i of path) item = item.items[i];
-      this.zone.run(() =>
-        this.viewer!.pdfLinkService.goToDestination(item.dest),
-      );
+      this.viewer!.pdfLinkService.goToDestination(item.dest);
     });
   }
 
   unmount(): void {
-    this.zone.run(() => (this.mounted = false));
+    this.mounted.set(false);
   }
 
   record(type: string, event: any): void {
