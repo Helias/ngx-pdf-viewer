@@ -1,8 +1,4 @@
-import {
-  Component,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 
 import { PdfViewerComponent } from '../../src/app/pdf-viewer/pdf-viewer.component';
 import {
