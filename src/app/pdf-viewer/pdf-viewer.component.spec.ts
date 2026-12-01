@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  NgZone,
   viewChild,
+  ɵNoopNgZone as NoopNgZone,
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -257,6 +259,11 @@ describe(PdfViewerComponent.name, () => {
   });
 
   describe('initialization', () => {
+    it('should run the tests without zone.js', () => {
+      expect((globalThis as any).Zone).toBeUndefined();
+      expect(TestBed.inject(NgZone)).toBeInstanceOf(NoopNgZone);
+    });
+
     it('should start once a hidden viewer is shown, without change detection', async () => {
       const fixture = TestBed.createComponent(HiddenHostComponent);
       await fixture.whenStable();

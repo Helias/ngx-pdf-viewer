@@ -69,7 +69,7 @@ export class AppComponent {
 }
 ```
 
-The component uses `OnPush` change detection. A viewer that starts hidden, for example in an inactive tab, loads once it is shown.
+The component uses `OnPush` change detection and works with or without zone.js. A viewer that starts hidden, for example in an inactive tab, loads once it is shown.
 
 `PdfViewerModule` still works in NgModule-based apps, but it is deprecated and will be removed in a future major version:
 
