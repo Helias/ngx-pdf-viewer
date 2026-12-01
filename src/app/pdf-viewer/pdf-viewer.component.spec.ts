@@ -46,15 +46,11 @@ class HiddenHostComponent {
 }
 
 @Component({
-  template: `
-    <div style="display: inline-block">
-      <pdf-viewer></pdf-viewer>
-    </div>
-  `,
+  template: ` <pdf-viewer style="height: 200px"></pdf-viewer> `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerComponent],
 })
-class ZeroSizeHostComponent {
+class VisibleHostComponent {
   readonly viewer = viewChild.required(PdfViewerComponent);
 }
 
@@ -306,13 +302,19 @@ describe(PdfViewerComponent.name, () => {
       expect(viewer.pdfViewer).toBeTruthy();
     });
 
-    it('should start a visible viewer even when its container has no size', async () => {
-      const fixture = TestBed.createComponent(ZeroSizeHostComponent);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      await settle();
+    it('should start a visible viewer where ResizeObserver does not exist', async () => {
+      const resizeObserver = window.ResizeObserver;
+      (window as any).ResizeObserver = undefined;
+      try {
+        const fixture = TestBed.createComponent(VisibleHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
 
-      expect((fixture.componentInstance.viewer() as any).isInitialized).toBe(true);
+        expect((fixture.componentInstance.viewer() as any).isInitialized).toBe(true);
+      } finally {
+        window.ResizeObserver = resizeObserver;
+      }
     });
 
     it('should start inside NgZone.run, so zone.js apps see the outputs', async () => {
