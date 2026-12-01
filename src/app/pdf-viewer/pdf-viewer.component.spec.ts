@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   ElementRef,
   NgZone,
@@ -20,14 +19,12 @@ import { ZoomService } from './services/zoom.service';
 
 @Component({
   template: ` <pdf-viewer></pdf-viewer> `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerComponent],
 })
 class TestComponent {}
 
 @Component({
   template: ` <pdf-viewer></pdf-viewer> `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerModule],
 })
 class ModuleTestComponent {}
@@ -38,7 +35,6 @@ class ModuleTestComponent {}
       <pdf-viewer style="display: block; height: 200px"></pdf-viewer>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerComponent],
 })
 class HiddenHostComponent {
@@ -48,7 +44,6 @@ class HiddenHostComponent {
 
 @Component({
   template: ` <pdf-viewer style="height: 200px"></pdf-viewer> `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerComponent],
 })
 class VisibleHostComponent {
@@ -62,7 +57,6 @@ class VisibleHostComponent {
       (pageChange)="changes.push($event)"
     ></pdf-viewer>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [PdfViewerComponent],
 })
 class TwoWayHostComponent {
