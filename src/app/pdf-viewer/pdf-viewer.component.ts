@@ -4,6 +4,7 @@
 import {
   AfterViewChecked,
   AfterViewInit,
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   EventEmitter,
@@ -78,6 +79,7 @@ export const enum RenderTextMode {
     </div>
   `,
   styleUrls: ['./pdf-viewer.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ZoomService, PanService],
 })
 export class PdfViewerComponent
@@ -457,9 +459,9 @@ export class PdfViewerComponent
       this._pdf = undefined;
     }
 
-    this.pdfViewer && this.pdfViewer.setDocument(null as any);
-    this.pdfLinkService && this.pdfLinkService.setDocument(null, null);
-    this.pdfFindController && this.pdfFindController.setDocument(null as any);
+    this.pdfViewer?.setDocument(null as any);
+    this.pdfLinkService?.setDocument(null, null);
+    this.pdfFindController?.setDocument(null as any);
   }
 
   private getPDFLinkServiceConfig(): { externalLinkTarget?: number } {
@@ -698,7 +700,7 @@ export class PdfViewerComponent
       return 1;
     }
 
-    let ratio = 1;
+    let ratio: number;
     switch (this._zoomScale) {
       case 'page-fit':
         ratio = Math.min(

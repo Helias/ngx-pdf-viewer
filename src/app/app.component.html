@@ -1,30 +1,30 @@
 <mat-toolbar color="primary">
   <mat-toolbar-row>
-    <button
-      class="toggle-menu"
-      mat-raised-button
-      (click)="drawer.toggle()"
-      *ngIf="mobile"
-    >
-      <mat-icon>menu</mat-icon>
-    </button>
+    @if (mobile) {
+      <button class="toggle-menu" mat-raised-button (click)="drawer.toggle()">
+        <mat-icon>menu</mat-icon>
+      </button>
+    }
 
     <span class="title {{ mobile ? 'mob' : 'desk' }}">ng2-pdf-viewer</span>
 
-    <span class="description hide-md" *ngIf="!mobile"
-      >Angular 5+ Component to render PDF</span
-    >
+    @if (!mobile) {
+      <span class="description hide-md"
+        >Angular 5+ Component to render PDF</span
+      >
+    }
 
     <span class="spacer"></span>
 
-    <iframe
-      src="https://ghbtns.com/github-btn.html?user=vadimdez&repo=ng2-pdf-viewer&type=star&count=true"
-      frameborder="0"
-      scrolling="0"
-      width="170px"
-      height="20px"
-      *ngIf="!mobile"
-    ></iframe>
+    @if (!mobile) {
+      <iframe
+        src="https://ghbtns.com/github-btn.html?user=vadimdez&repo=ng2-pdf-viewer&type=star&count=true"
+        frameborder="0"
+        scrolling="0"
+        width="170px"
+        height="20px"
+      ></iframe>
+    }
 
     <a
       href="https://github.com/vadimdez/ng2-pdf-viewer"
@@ -52,9 +52,11 @@
       <input (change)="onFileSelected()" type="file" id="file" />
     </div>
 
-    <div *ngIf="error" class="error mb">
-      {{ error.message | json }}
-    </div>
+    @if (error) {
+      <div class="error mb">
+        {{ error.message | json }}
+      </div>
+    }
 
     <div class="mb">
       <mat-slide-toggle [(ngModel)]="originalSize">
@@ -89,25 +91,27 @@
     </div>
 
     <!-- <div class="mb">
-      <mat-slide-toggle [(ngModel)]="disableStream">
-        Disable stream
-      </mat-slide-toggle>
-    </div>
+        <mat-slide-toggle [(ngModel)]="disableStream">
+          Disable stream
+        </mat-slide-toggle>
+      </div>
 
-    <div class="mb">
-      <mat-slide-toggle [(ngModel)]="disableRange">
-        Disable range
-      </mat-slide-toggle>
-    </div> -->
+      <div class="mb">
+        <mat-slide-toggle [(ngModel)]="disableRange">
+          Disable range
+        </mat-slide-toggle>
+      </div> -->
 
-    <mat-form-field *ngIf="!originalSize" class="full-width">
-      <mat-label>Select an option</mat-label>
-      <mat-select [(value)]="zoomScale">
-        <mat-option value="page-width">Page Width</mat-option>
-        <mat-option value="page-height">Page Height</mat-option>
-        <mat-option value="page-fit">Page Fit</mat-option>
-      </mat-select>
-    </mat-form-field>
+    @if (!originalSize) {
+      <mat-form-field class="full-width">
+        <mat-label>Select an option</mat-label>
+        <mat-select [(value)]="zoomScale">
+          <mat-option value="page-width">Page Width</mat-option>
+          <mat-option value="page-height">Page Height</mat-option>
+          <mat-option value="page-fit">Page Fit</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
 
     <div class="mb full-width">
       <button (click)="incrementZoom(-0.1)" mat-button type="button">
@@ -191,31 +195,37 @@
       </mat-form-field>
     </div>
 
-    <div *ngIf="showAll" class="mb">
-      <mat-slide-toggle [(ngModel)]="stickToPage">
-        Stick to page
-      </mat-slide-toggle>
-    </div>
+    @if (showAll) {
+      <div class="mb">
+        <mat-slide-toggle [(ngModel)]="stickToPage">
+          Stick to page
+        </mat-slide-toggle>
+      </div>
+    }
 
-    <div *ngIf="(stickToPage && showAll) || !showAll" class="mb">
-      <button (click)="incrementPage(-1)" mat-button type="button">
-        Previous
-      </button>
-
-      <mat-form-field class="page-number">
-        <input
-          matInput
-          type="number"
-          placeholder="Page"
-          [(ngModel)]="page"
-          pattern="-?[0-9]*(\.[0-9]+)?"
-        />
-        <mat-error>Input is not a number!</mat-error>
-      </mat-form-field>
-
-      <span *ngIf="pdf">of {{ pdf.numPages }}</span>
-      <button (click)="incrementPage(1)" mat-button type="button">Next</button>
-    </div>
+    @if ((stickToPage && showAll) || !showAll) {
+      <div class="mb">
+        <button (click)="incrementPage(-1)" mat-button type="button">
+          Previous
+        </button>
+        <mat-form-field class="page-number">
+          <input
+            matInput
+            type="number"
+            placeholder="Page"
+            [(ngModel)]="page"
+            pattern="-?[0-9]*(\.[0-9]+)?"
+          />
+          <mat-error>Input is not a number!</mat-error>
+        </mat-form-field>
+        @if (pdf) {
+          <span>of {{ pdf.numPages }}</span>
+        }
+        <button (click)="incrementPage(1)" mat-button type="button">
+          Next
+        </button>
+      </div>
+    }
 
     <div class="mb">
       <button
@@ -277,29 +287,36 @@
       </button>
     </div>
 
-    <div *ngIf="showAll" class="mb">
-      <mat-slide-toggle [(ngModel)]="isOutlineShown">
-        Show outline
-      </mat-slide-toggle>
-    </div>
+    @if (showAll) {
+      <div class="mb">
+        <mat-slide-toggle [(ngModel)]="isOutlineShown">
+          Show outline
+        </mat-slide-toggle>
+      </div>
+    }
 
-    <div *ngIf="showAll && isOutlineShown">
-      <ul *ngFor="let item of outline" class="outline-list">
-        <li>
-          <a (click)="navigateTo(item.dest)">
-            {{ item.title }}
-          </a>
-
-          <ul *ngFor="let child of item.items">
+    @if (showAll && isOutlineShown) {
+      <div>
+        @for (item of outline; track item) {
+          <ul class="outline-list">
             <li>
-              <a (click)="navigateTo(child.dest)">
-                {{ child.title }}
+              <a (click)="navigateTo(item.dest)">
+                {{ item.title }}
               </a>
+              @for (child of item.items; track child) {
+                <ul>
+                  <li>
+                    <a (click)="navigateTo(child.dest)">
+                      {{ child.title }}
+                    </a>
+                  </li>
+                </ul>
+              }
             </li>
           </ul>
-        </li>
-      </ul>
-    </div>
+        }
+      </div>
+    }
 
     <div class="mb">
       <mat-form-field class="full-width">
@@ -318,17 +335,21 @@
       </mat-form-field>
     </div>
 
-    <div *ngIf="!isLoaded && !error && progressData" id="progress">
-      <div class="bg">
-        <div
-          class="bar"
-          [style.width]="(progressData.loaded / progressData.total) * 100 + '%'"
-        ></div>
+    @if (!isLoaded && !error && progressData) {
+      <div id="progress">
+        <div class="bg">
+          <div
+            class="bar"
+            [style.width]="
+              (progressData.loaded / progressData.total) * 100 + '%'
+            "
+          ></div>
+        </div>
+        <span
+          >{{ getInt((progressData.loaded / progressData.total) * 100) }}%</span
+        >
       </div>
-      <span
-        >{{ getInt((progressData.loaded / progressData.total) * 100) }}%</span
-      >
-    </div>
+    }
   </mat-drawer>
 
   <mat-drawer-content>

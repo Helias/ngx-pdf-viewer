@@ -1,5 +1,10 @@
-import { NgIf } from '@angular/common';
-import { Component, NgZone, ViewChild, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  NgZone,
+  ViewChild,
+  inject,
+} from '@angular/core';
 
 import { PdfViewerComponent } from '../../src/app/pdf-viewer/pdf-viewer.component';
 import {
@@ -81,43 +86,44 @@ function readConfig(): HarnessConfig {
 
 @Component({
   selector: 'harness-root',
-  standalone: true,
-  imports: [NgIf, PdfViewerModule],
+  imports: [PdfViewerModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <pdf-viewer
-      *ngIf="mounted"
-      id="viewer"
-      [style.width]="config.width"
-      [style.height]="config.height"
-      [src]="$any(config.src)"
-      [(page)]="config.page"
-      [(zoom)]="config.zoom"
-      [zoom-scale]="config.zoomScale"
-      [original-size]="config.originalSize"
-      [show-all]="config.showAll"
-      [fit-to-page]="config.fitToPage"
-      [stick-to-page]="config.stickToPage"
-      [render-text]="config.renderText"
-      [render-text-mode]="$any(config.renderTextMode)"
-      [rotation]="config.rotation"
-      [external-link-target]="config.externalLinkTarget"
-      [autoresize]="config.autoresize"
-      [show-borders]="config.showBorders"
-      [isWheelZoom]="config.isWheelZoom"
-      [isWheelCtrlZoom]="config.isWheelCtrlZoom"
-      [isOptimizeZoom]="config.isOptimizeZoom"
-      [minZoom]="config.minZoom"
-      [maxZoom]="config.maxZoom"
-      [enablePan]="config.enablePan"
-      (after-load-complete)="record('after-load-complete', $event)"
-      (page-rendered)="record('page-rendered', $event)"
-      (pages-initialized)="record('pages-initialized', $event)"
-      (text-layer-rendered)="record('text-layer-rendered', $event)"
-      (error)="record('error', $event)"
-      (on-progress)="record('on-progress', $event)"
-      (pageChange)="record('pageChange', $event)"
-      (zoomChange)="record('zoomChange', $event)"
-    ></pdf-viewer>
+    @if (mounted) {
+      <pdf-viewer
+        id="viewer"
+        [style.width]="config.width"
+        [style.height]="config.height"
+        [src]="$any(config.src)"
+        [(page)]="config.page"
+        [(zoom)]="config.zoom"
+        [zoom-scale]="config.zoomScale"
+        [original-size]="config.originalSize"
+        [show-all]="config.showAll"
+        [fit-to-page]="config.fitToPage"
+        [stick-to-page]="config.stickToPage"
+        [render-text]="config.renderText"
+        [render-text-mode]="$any(config.renderTextMode)"
+        [rotation]="config.rotation"
+        [external-link-target]="config.externalLinkTarget"
+        [autoresize]="config.autoresize"
+        [show-borders]="config.showBorders"
+        [isWheelZoom]="config.isWheelZoom"
+        [isWheelCtrlZoom]="config.isWheelCtrlZoom"
+        [isOptimizeZoom]="config.isOptimizeZoom"
+        [minZoom]="config.minZoom"
+        [maxZoom]="config.maxZoom"
+        [enablePan]="config.enablePan"
+        (after-load-complete)="record('after-load-complete', $event)"
+        (page-rendered)="record('page-rendered', $event)"
+        (pages-initialized)="record('pages-initialized', $event)"
+        (text-layer-rendered)="record('text-layer-rendered', $event)"
+        (error)="record('error', $event)"
+        (on-progress)="record('on-progress', $event)"
+        (pageChange)="record('pageChange', $event)"
+        (zoomChange)="record('zoomChange', $event)"
+      ></pdf-viewer>
+    }
   `,
 })
 export class HarnessComponent {

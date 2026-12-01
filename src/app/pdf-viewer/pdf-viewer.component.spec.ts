@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { PdfViewerComponent } from './pdf-viewer.component';
@@ -11,6 +11,8 @@ import { ZoomService } from './services/zoom.service';
 
 @Component({
   template: ` <pdf-viewer></pdf-viewer> `,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [PdfViewerModule],
 })
 class TestComponent {}
 
@@ -29,8 +31,7 @@ describe(PdfViewerComponent.name, () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [TestComponent],
-      imports: [PdfViewerModule],
+      imports: [TestComponent],
       providers: [ZoomService, PanService],
     })
       .compileComponents()
