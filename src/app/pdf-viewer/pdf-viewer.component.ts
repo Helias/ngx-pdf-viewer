@@ -109,10 +109,11 @@ export class PdfViewerComponent
     typeof PDFJS !== 'undefined'
       ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`
       : undefined;
-  private _imageResourcesPath =
+  private readonly defaultImageResourcesPath =
     typeof PDFJS !== 'undefined'
       ? `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/web/images/`
       : undefined;
+  private _imageResourcesPath = this.defaultImageResourcesPath;
   private _renderText = true;
   private _renderTextMode: RenderTextMode = RenderTextMode.ENABLED;
   private _stickToPage = false;
@@ -151,6 +152,12 @@ export class PdfViewerComponent
   @Input('c-maps-url')
   set cMapsUrl(cMapsUrl: string) {
     this._cMapsUrl = cMapsUrl;
+  }
+
+  @Input('image-resources-path')
+  set imageResourcesPath(imageResourcesPath: string) {
+    this._imageResourcesPath =
+      imageResourcesPath || this.defaultImageResourcesPath;
   }
 
   @Input('page')
