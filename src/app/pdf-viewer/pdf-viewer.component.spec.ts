@@ -302,16 +302,23 @@ describe(PdfViewerComponent.name, () => {
       expect(viewer.pdfViewer).toBeTruthy();
     });
 
-    it('should start a visible viewer where ResizeObserver does not exist', async () => {
+    it('should start a visible viewer even if ResizeObserver never reports', async () => {
+      // like a background tab, where ResizeObserver callbacks don't run
       const resizeObserver = window.ResizeObserver;
-      (window as any).ResizeObserver = undefined;
+      window.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      };
       try {
         const fixture = TestBed.createComponent(VisibleHostComponent);
         fixture.detectChanges();
         await fixture.whenStable();
         await settle();
 
-        expect((fixture.componentInstance.viewer() as any).isInitialized).toBe(true);
+        const viewer = fixture.componentInstance.viewer() as any;
+        expect(viewer.isInitialized).toBe(true);
+        expect(viewer.pdfViewer).toBeTruthy();
       } finally {
         window.ResizeObserver = resizeObserver;
       }
