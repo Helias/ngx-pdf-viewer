@@ -134,6 +134,7 @@ Pinch-to-zoom is always active on touch screens.
 - [[show-all]](#show-all)
 - [[autoresize]](#autoresize)
 - [[c-maps-url]](#c-maps-url)
+- [[image-resources-path]](#image-resources-path)
 - [[show-borders]](#show-borders)
 - [[disableStream]](#disablestream)
 - [[disableRange]](#disableRange)
@@ -482,6 +483,22 @@ pdf.js also loads wasm decoders for JPEG 2000 and JBIG2 images, from `https://un
 
 ---
 
+#### [image-resources-path]
+
+| Property               | Type     | Required |
+| ---------------------- | -------- | -------- |
+| [image-resources-path] | _string_ | Optional |
+
+Url of the icons pdf.js shows for note and file attachment annotations. It must end with `/`.
+
+```
+[image-resources-path]="'assets/pdfjs/images/'"
+```
+
+Default url is `https://unpkg.com/pdfjs-dist@<version>/web/images/`, also used when the value is empty. To serve the icons yourself, copy `node_modules/pdfjs-dist/web/images` to `assets/pdfjs/images`. A new value applies the next time a PDF loads.
+
+---
+
 #### [disableStream]
 
 | Property        | Type      | Required |
@@ -718,24 +735,25 @@ custom path _just for that version_. This way setting the global window var won'
 
 By default the viewer loads these files from a CDN, in the same version as the installed `pdfjs-dist`:
 
-| File                                       | Default url                                                                         | Self-host with                                                                                  |
-| ------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Worker                                     | `https://cdn.jsdelivr.net/npm/pdfjs-dist@<version>/legacy/build/pdf.worker.min.mjs` | `window.pdfWorkerSrc`, see [Set custom path to the worker](#set-custom-path-to-the-worker)      |
-| CMaps (non-latin text)                     | `https://unpkg.com/pdfjs-dist@<version>/cmaps/`                                     | `[c-maps-url]`, see [[c-maps-url]](#c-maps-url)                                                 |
-| Wasm decoders (JPEG 2000 and JBIG2 images) | `https://unpkg.com/pdfjs-dist@<version>/wasm/`                                      | `wasmUrl` in the `[src]` object, see [[c-maps-url]](#c-maps-url)                                |
-| Annotation icons                           | `https://unpkg.com/pdfjs-dist@<version>/web/images/`                                | Can't be overridden yet. Offline, the icons of note and file attachment annotations don't load. |
+| File                                       | Default url                                                                         | Self-host with                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Worker                                     | `https://cdn.jsdelivr.net/npm/pdfjs-dist@<version>/legacy/build/pdf.worker.min.mjs` | `window.pdfWorkerSrc`, see [Set custom path to the worker](#set-custom-path-to-the-worker) |
+| CMaps (non-latin text)                     | `https://unpkg.com/pdfjs-dist@<version>/cmaps/`                                     | `[c-maps-url]`, see [[c-maps-url]](#c-maps-url)                                            |
+| Wasm decoders (JPEG 2000 and JBIG2 images) | `https://unpkg.com/pdfjs-dist@<version>/wasm/`                                      | `wasmUrl` in the `[src]` object, see [[c-maps-url]](#c-maps-url)                           |
+| Annotation icons                           | `https://unpkg.com/pdfjs-dist@<version>/web/images/`                                | `[image-resources-path]`, see [[image-resources-path]](#image-resources-path)              |
 
-To copy the first three from `node_modules` at build time, add them to the `assets` of your build target in `angular.json`, next to your existing entries:
+To copy them from `node_modules` at build time, add them to the `assets` of your build target in `angular.json`, next to your existing entries:
 
 ```json
 "assets": [
   { "glob": "pdf.worker.min.mjs", "input": "node_modules/pdfjs-dist/legacy/build", "output": "assets/pdfjs" },
   { "glob": "**/*", "input": "node_modules/pdfjs-dist/cmaps", "output": "assets/cmaps" },
-  { "glob": "**/*", "input": "node_modules/pdfjs-dist/wasm", "output": "assets/pdfjs/wasm" }
+  { "glob": "**/*", "input": "node_modules/pdfjs-dist/wasm", "output": "assets/pdfjs/wasm" },
+  { "glob": "**/*", "input": "node_modules/pdfjs-dist/web/images", "output": "assets/pdfjs/images" }
 ]
 ```
 
-Then use `(window as any).pdfWorkerSrc = 'assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"` and `wasmUrl: 'assets/pdfjs/wasm/'`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
+Then use `(window as any).pdfWorkerSrc = 'assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"`, `wasmUrl: 'assets/pdfjs/wasm/'` and `[image-resources-path]="'assets/pdfjs/images/'"`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
 
 ## Search in the PDF
 

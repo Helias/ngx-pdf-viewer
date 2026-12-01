@@ -231,6 +231,32 @@ describe(PdfViewerComponent.name, () => {
     });
   });
 
+  describe('image resources path', () => {
+    const defaultPath = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/web/images/`;
+
+    function viewerOptions() {
+      pdfViewerFixture.detectChanges();
+      return (pdfViewer as any).getPDFOptions();
+    }
+
+    it('should load the annotation icons from unpkg by default', () => {
+      expect(viewerOptions().imageResourcesPath).toBe(defaultPath);
+    });
+
+    it('should pass the given path to pdf.js', () => {
+      pdfViewer.imageResourcesPath = 'assets/pdfjs/images/';
+
+      expect(viewerOptions().imageResourcesPath).toBe('assets/pdfjs/images/');
+    });
+
+    it('should fall back to the default for an empty path', () => {
+      pdfViewer.imageResourcesPath = 'assets/pdfjs/images/';
+      pdfViewer.imageResourcesPath = '';
+
+      expect(viewerOptions().imageResourcesPath).toBe(defaultPath);
+    });
+  });
+
   describe('pdf.worker location', () => {
     const curPdfJsVersion = (PDFJS as any).version;
 

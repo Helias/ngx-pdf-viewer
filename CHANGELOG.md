@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New `[image-resources-path]` input to serve the annotation icons yourself, for example on an intranet without internet access. It defaults to unpkg, as before.
+
 ## @helias32/ngx-pdf-viewer 2.0.0
 
 Breaking changes:
