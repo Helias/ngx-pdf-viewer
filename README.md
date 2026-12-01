@@ -5,7 +5,7 @@
 
 PDF viewer component for Angular, built on [pdf.js](https://github.com/mozilla/pdf.js).
 
-ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez), which has not been updated since December 2024. It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer code works unchanged after switching the package name. On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
+ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer) by [Vadym Yatsyuk](https://github.com/VadimDez). It keeps the same module, component, `pdf-viewer` selector, inputs and outputs, so existing ng2-pdf-viewer code works unchanged after switching the package name. On top of ng2-pdf-viewer 10.4.0 it adds pinch-to-zoom on touch screens, mouse-wheel zoom, click-and-drag panning, zoom limits and the `disableStream` / `disableRange` loading options.
 
 ## Overview
 
