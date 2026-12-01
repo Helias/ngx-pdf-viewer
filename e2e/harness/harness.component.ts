@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 
 import { PdfViewerComponent } from '../../src/app/pdf-viewer/pdf-viewer.component';
 import {
@@ -88,7 +83,6 @@ function readConfig(): HarnessConfig {
 @Component({
   selector: 'harness-root',
   imports: [PdfViewerComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mounted()) {
       @let config = cfg();
