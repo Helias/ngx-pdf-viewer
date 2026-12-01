@@ -731,11 +731,13 @@ onFileSelected() {
 
 By default the `worker` is loaded from `cdn.jsdelivr.net`, in the same version as the installed `pdfjs-dist`.
 
-To serve it yourself, copy `node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs` to your assets. The worker must be the same version as `pdfjs-dist`, so copy it again whenever you upgrade. Then set the path to the worker, for example `/pdf.worker.mjs`
+To serve it yourself, copy `node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs` to your assets, for example with the `angular.json` entry from [Running offline / intranet](#running-offline--intranet). The worker must be the same version as `pdfjs-dist`, so copy it again whenever you upgrade. Then set the path to the worker:
 
 ```typescript
-(window as any).pdfWorkerSrc = '/pdf.worker.mjs';
+(window as any).pdfWorkerSrc = './assets/pdfjs/pdf.worker.min.mjs';
 ```
+
+Keep the leading `./`: a bare `assets/...` path breaks when pdf.js falls back to loading the worker with `import()`, and a path starting with `/` points to the domain root, so it fails when the app is served under a sub-path (`--base-href`).
 
 _This should be set before `pdf-viewer` component is rendered._
 
@@ -746,7 +748,8 @@ above, except that you can append the specific version of pdfjs required and ove
 custom path _just for that version_. This way setting the global window var won't conflict.
 
 ```typescript
-(window as any)['pdfWorkerSrc2.14.305'] = '/pdf.worker.mjs';
+// Used only by pdfjs-dist 6.5.438
+(window as any)['pdfWorkerSrc6.5.438'] = './assets/pdfjs/pdf.worker.min.mjs';
 ```
 
 ## Running offline / intranet
