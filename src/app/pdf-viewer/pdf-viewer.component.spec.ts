@@ -45,10 +45,35 @@ class HiddenHostComponent {
   readonly viewer = viewChild.required(PdfViewerComponent);
 }
 
-const nextFrames = () =>
-  new Promise((resolve) =>
+@Component({
+  template: `
+    <div style="display: inline-block">
+      <pdf-viewer></pdf-viewer>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerComponent],
+})
+class ZeroSizeHostComponent {
+  readonly viewer = viewChild.required(PdfViewerComponent);
+}
+
+/** Waits for the next layout, its ResizeObserver callbacks and the task they queue. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) =>
     requestAnimationFrame(() => requestAnimationFrame(resolve))
   );
+  await new Promise((resolve) => setTimeout(resolve));
+}
+
+class RecordingNgZone extends NoopNgZone {
+  runs = 0;
+
+  override run<T>(fn: (...args: any[]) => T, applyThis?: any, applyArgs?: any): T {
+    this.runs++;
+    return super.run(fn, applyThis, applyArgs);
+  }
+}
 
 describe(PdfViewerComponent.name, () => {
   let pdfViewerFixture: ComponentFixture<PdfViewerComponent>;
@@ -268,17 +293,47 @@ describe(PdfViewerComponent.name, () => {
       const fixture = TestBed.createComponent(HiddenHostComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      await nextFrames();
+      await settle();
 
       const viewer = fixture.componentInstance.viewer() as any;
       expect(viewer.isInitialized).toBe(false);
 
       // shown from outside Angular, so nothing marks the OnPush host for check
       fixture.componentInstance.wrapper().nativeElement.style.display = 'block';
-      await nextFrames();
+      await settle();
 
       expect(viewer.isInitialized).toBe(true);
       expect(viewer.pdfViewer).toBeTruthy();
+    });
+
+    it('should start a visible viewer even when its container has no size', async () => {
+      const fixture = TestBed.createComponent(ZeroSizeHostComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await settle();
+
+      expect((fixture.componentInstance.viewer() as any).isInitialized).toBe(true);
+    });
+
+    it('should start inside NgZone.run, so zone.js apps see the outputs', async () => {
+      TestBed.resetTestingModule();
+      const zone = new RecordingNgZone();
+      TestBed.configureTestingModule({
+        imports: [HiddenHostComponent],
+        providers: [{ provide: NgZone, useValue: zone }],
+      });
+
+      const fixture = TestBed.createComponent(HiddenHostComponent);
+      fixture.detectChanges();
+      await settle();
+      const runsBefore = zone.runs;
+
+      fixture.componentInstance.wrapper().nativeElement.style.display = 'block';
+      await settle();
+
+      const viewer = fixture.componentInstance.viewer() as any;
+      expect(viewer.isInitialized).toBe(true);
+      expect(zone.runs).toBeGreaterThan(runsBefore);
     });
   });
 });
