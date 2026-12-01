@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  NgZone,
+  viewChild,
+  ɵNoopNgZone as NoopNgZone,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -23,6 +30,46 @@ class TestComponent {}
   imports: [PdfViewerModule],
 })
 class ModuleTestComponent {}
+
+@Component({
+  template: `
+    <div #wrapper style="display: none">
+      <pdf-viewer style="display: block; height: 200px"></pdf-viewer>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerComponent],
+})
+class HiddenHostComponent {
+  readonly wrapper = viewChild.required<ElementRef<HTMLDivElement>>('wrapper');
+  readonly viewer = viewChild.required(PdfViewerComponent);
+}
+
+@Component({
+  template: ` <pdf-viewer style="height: 200px"></pdf-viewer> `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerComponent],
+})
+class VisibleHostComponent {
+  readonly viewer = viewChild.required(PdfViewerComponent);
+}
+
+/** Waits for the next layout, its ResizeObserver callbacks and the task they queue. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+  await new Promise((resolve) => setTimeout(resolve));
+}
+
+class RecordingNgZone extends NoopNgZone {
+  runs = 0;
+
+  override run<T>(fn: (...args: any[]) => T, applyThis?: any, applyArgs?: any): T {
+    this.runs++;
+    return super.run(fn, applyThis, applyArgs);
+  }
+}
 
 describe(PdfViewerComponent.name, () => {
   let pdfViewerFixture: ComponentFixture<PdfViewerComponent>;
@@ -229,6 +276,73 @@ describe(PdfViewerComponent.name, () => {
       pdfViewer = pdfViewerFixture.debugElement.componentInstance;
 
       expect(GlobalWorkerOptions.workerSrc).toBe(`globaloverride`);
+    });
+  });
+
+  describe('initialization', () => {
+    it('should run the tests without zone.js', () => {
+      expect((globalThis as any).Zone).toBeUndefined();
+      expect(TestBed.inject(NgZone)).toBeInstanceOf(NoopNgZone);
+    });
+
+    it('should start once a hidden viewer is shown, without change detection', async () => {
+      const fixture = TestBed.createComponent(HiddenHostComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await settle();
+
+      const viewer = fixture.componentInstance.viewer() as any;
+      expect(viewer.isInitialized).toBe(false);
+
+      // shown from outside Angular, so nothing marks the OnPush host for check
+      fixture.componentInstance.wrapper().nativeElement.style.display = 'block';
+      await settle();
+
+      expect(viewer.isInitialized).toBe(true);
+      expect(viewer.pdfViewer).toBeTruthy();
+    });
+
+    it('should start a visible viewer even if ResizeObserver never reports', async () => {
+      // like a background tab, where ResizeObserver callbacks don't run
+      const resizeObserver = window.ResizeObserver;
+      window.ResizeObserver = class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      };
+      try {
+        const fixture = TestBed.createComponent(VisibleHostComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await settle();
+
+        const viewer = fixture.componentInstance.viewer() as any;
+        expect(viewer.isInitialized).toBe(true);
+        expect(viewer.pdfViewer).toBeTruthy();
+      } finally {
+        window.ResizeObserver = resizeObserver;
+      }
+    });
+
+    it('should start inside NgZone.run, so zone.js apps see the outputs', async () => {
+      TestBed.resetTestingModule();
+      const zone = new RecordingNgZone();
+      TestBed.configureTestingModule({
+        imports: [HiddenHostComponent],
+        providers: [{ provide: NgZone, useValue: zone }],
+      });
+
+      const fixture = TestBed.createComponent(HiddenHostComponent);
+      fixture.detectChanges();
+      await settle();
+      const runsBefore = zone.runs;
+
+      fixture.componentInstance.wrapper().nativeElement.style.display = 'block';
+      await settle();
+
+      const viewer = fixture.componentInstance.viewer() as any;
+      expect(viewer.isInitialized).toBe(true);
+      expect(zone.runs).toBeGreaterThan(runsBefore);
     });
   });
 });

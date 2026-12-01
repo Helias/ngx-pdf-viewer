@@ -43,6 +43,8 @@ export interface HarnessConfig {
   enablePan: boolean;
   width: string;
   height: string;
+  /** Starts the viewer with display: none, to be shown from outside Angular. */
+  hidden: boolean;
 }
 
 export interface HarnessEvent {
@@ -75,6 +77,7 @@ const DEFAULTS: HarnessConfig = {
   enablePan: false,
   width: '800px',
   height: '600px',
+  hidden: false,
 };
 
 function readConfig(): HarnessConfig {
@@ -93,6 +96,7 @@ function readConfig(): HarnessConfig {
         id="viewer"
         [style.width]="config.width"
         [style.height]="config.height"
+        [style.display]="config.hidden ? 'none' : null"
         [src]="$any(config.src)"
         [page]="config.page"
         [zoom]="config.zoom"

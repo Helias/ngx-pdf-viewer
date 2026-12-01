@@ -1,7 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { FIXTURES_DIR, Then, When, expect } from './fixtures';
+import { FIXTURES_DIR, Given, MULTIPAGE, Then, When, expect } from './fixtures';
+
+Given('the harness is open with the viewer hidden', async ({ harness }) => {
+  await harness.open({ src: MULTIPAGE, hidden: true });
+});
+
+// a plain DOM change: nothing tells Angular to run change detection
+When('the viewer is shown from outside Angular', async ({ harness }) => {
+  await harness.page.evaluate(() => {
+    document.getElementById('viewer')!.style.display = '';
+  });
+});
+
+Then('the page reported no errors', async ({ harness }) => {
+  expect(await harness.errors()).toEqual([]);
+});
 
 When('I load {string} as bytes', async ({ harness }, url: string) => {
   await harness.page.evaluate((u) => (window as any).harness.loadBytes(u), url);
