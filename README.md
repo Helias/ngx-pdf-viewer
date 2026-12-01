@@ -16,6 +16,7 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 - [Options](#options)
 - [Render local PDF file](#render-local-pdf-file)
 - [Set custom path to the worker](#set-custom-path-to-the-worker)
+- [Running offline / intranet](#running-offline--intranet)
 - [Search in the PDF](#search-in-the-pdf)
 - [Contribute](#contribute)
 - [License](#license)
@@ -712,6 +713,29 @@ custom path _just for that version_. This way setting the global window var won'
 ```typescript
 (window as any)['pdfWorkerSrc2.14.305'] = '/pdf.worker.mjs';
 ```
+
+## Running offline / intranet
+
+By default the viewer loads these files from a CDN, in the same version as the installed `pdfjs-dist`:
+
+| File                                       | Default url                                                                         | Self-host with                                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Worker                                     | `https://cdn.jsdelivr.net/npm/pdfjs-dist@<version>/legacy/build/pdf.worker.min.mjs` | `window.pdfWorkerSrc`, see [Set custom path to the worker](#set-custom-path-to-the-worker)      |
+| CMaps (non-latin text)                     | `https://unpkg.com/pdfjs-dist@<version>/cmaps/`                                     | `[c-maps-url]`, see [[c-maps-url]](#c-maps-url)                                                 |
+| Wasm decoders (JPEG 2000 and JBIG2 images) | `https://unpkg.com/pdfjs-dist@<version>/wasm/`                                      | `wasmUrl` in the `[src]` object, see [[c-maps-url]](#c-maps-url)                                |
+| Annotation icons                           | `https://unpkg.com/pdfjs-dist@<version>/web/images/`                                | Can't be overridden yet. Offline, the icons of note and file attachment annotations don't load. |
+
+To copy the first three from `node_modules` at build time, add them to the `assets` of your build target in `angular.json`, next to your existing entries:
+
+```json
+"assets": [
+  { "glob": "pdf.worker.min.mjs", "input": "node_modules/pdfjs-dist/legacy/build", "output": "assets/pdfjs" },
+  { "glob": "**/*", "input": "node_modules/pdfjs-dist/cmaps", "output": "assets/cmaps" },
+  { "glob": "**/*", "input": "node_modules/pdfjs-dist/wasm", "output": "assets/pdfjs/wasm" }
+]
+```
+
+Then use `(window as any).pdfWorkerSrc = '/assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"` and `wasmUrl: 'assets/pdfjs/wasm/'`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
 
 ## Search in the PDF
 
