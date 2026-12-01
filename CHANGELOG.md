@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Breaking changes:
+
+- Needs Angular 17.3 or later. `peerDependencies` go from `>=16.0.0` to `>=17.3.0`, because the component now uses signal inputs (`input()`, `model()`) and `output()`. Templates don't change: every input and output keeps its name, and `[(page)]` and `[(zoom)]` still work.
+- Inputs can no longer be set on the instance (`viewer.src = ...`, `componentRef.instance.page = 3`), since they are read-only signals now. Set them with `componentRef.setInput()` using the template name (for example `setInput('c-maps-url', 'assets/cmaps/')`), and read them with a call (`viewer.src()`). Don't call `viewer.page.set()` to change the page: it updates the value without scrolling.
+- `viewer.zoom` used to return the current zoom, including wheel and pinch zoom. `viewer.zoom()` returns the last `[zoom]` value. Use `(zoomChange)` to follow the current zoom.
+- The outputs are `OutputEmitterRef`s instead of `EventEmitter`s. In code, `.subscribe()` returns an `OutputRefSubscription`, which only has `unsubscribe()` and is not an RxJS observable, so there's no `pipe()`. Wrap the output with `outputToObservable()` from `@angular/core/rxjs-interop` if you need RxJS operators. Subscribing after the component is destroyed throws.
+- `pageChange` is now the output of the `page` model, so in code subscribe to `viewer.page` instead of `viewer.pageChange`. `(pageChange)` no longer fires for a page that `[page]` already holds, for example when the viewer scrolls to the page you just set. Its `$event` is typed `any`, like the `[page]` input.
+
+Other changes:
+
 - New `[image-resources-path]` input to serve the annotation icons yourself, for example on an intranet without internet access. It defaults to unpkg, as before.
 
 ## @helias32/ngx-pdf-viewer 2.0.0
