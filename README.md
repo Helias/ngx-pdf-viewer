@@ -48,7 +48,7 @@ See the [changelog](CHANGELOG.md) when upgrading from 1.x.
    + import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
    ```
 
-Nothing else changes: the API is the same as ng2-pdf-viewer 10.4.0. Note that mouse-wheel zoom with `Ctrl` is enabled by default; set `[isWheelZoom]="false"` to turn it off.
+Nothing else changes: the API is the same as ng2-pdf-viewer 10.4.0. `PdfViewerModule` still works but is deprecated, so when you can, import `PdfViewerComponent` instead (see [Usage](#usage)). Note that mouse-wheel zoom with `Ctrl` is enabled by default; set `[isWheelZoom]="false"` to turn it off.
 
 ## Usage
 
