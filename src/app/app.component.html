@@ -1,14 +1,14 @@
 <mat-toolbar color="primary">
   <mat-toolbar-row>
-    @if (mobile) {
+    @if (mobile()) {
       <button class="toggle-menu" mat-raised-button (click)="drawer.toggle()">
         <mat-icon>menu</mat-icon>
       </button>
     }
 
-    <span class="title {{ mobile ? 'mob' : 'desk' }}">ng2-pdf-viewer</span>
+    <span class="title {{ mobile() ? 'mob' : 'desk' }}">ng2-pdf-viewer</span>
 
-    @if (!mobile) {
+    @if (!mobile()) {
       <span class="description hide-md"
         >Angular 5+ Component to render PDF</span
       >
@@ -16,7 +16,7 @@
 
     <span class="spacer"></span>
 
-    @if (!mobile) {
+    @if (!mobile()) {
       <iframe
         src="https://ghbtns.com/github-btn.html?user=vadimdez&repo=ng2-pdf-viewer&type=star&count=true"
         frameborder="0"
@@ -36,73 +36,98 @@
 </mat-toolbar>
 
 <mat-drawer-container class="example-container">
-  <mat-drawer [mode]="mobile ? 'push' : 'side'" #drawer [opened]="!mobile">
+  <mat-drawer [mode]="mobile() ? 'push' : 'side'" #drawer [opened]="!mobile()">
     <mat-form-field class="mb full-width">
       <mat-label>Set URL of the PDF file</mat-label>
       <input
         matInput
         type="text"
         placeholder="Set URL of the PDF file"
-        [(ngModel)]="pdfSrc"
+        [value]="pdfUrl()"
+        (input)="pdfSrc.set($any($event.target).value)"
       />
     </mat-form-field>
 
     <div class="select-file__container">
       <p>Or render preview by just selecting PDF file (no upload required)</p>
-      <input (change)="onFileSelected()" type="file" id="file" />
+      <input (change)="onFileSelected($event)" type="file" id="file" />
     </div>
 
-    @if (error) {
+    @if (error(); as error) {
       <div class="error mb">
         {{ error.message | json }}
       </div>
     }
 
     <div class="mb">
-      <mat-slide-toggle [(ngModel)]="originalSize">
+      <mat-slide-toggle
+        [checked]="originalSize()"
+        (change)="originalSize.set($event.checked)"
+      >
         Original size
       </mat-slide-toggle>
     </div>
 
-    <div class="mb" [hidden]="!originalSize">
-      <mat-slide-toggle [(ngModel)]="fitToPage"> Fit to page </mat-slide-toggle>
+    <div class="mb" [hidden]="!originalSize()">
+      <mat-slide-toggle
+        [checked]="fitToPage()"
+        (change)="fitToPage.set($event.checked)"
+      > Fit to page </mat-slide-toggle>
     </div>
 
     <div class="mb">
-      <mat-slide-toggle [(ngModel)]="renderText">
+      <mat-slide-toggle
+        [checked]="renderText()"
+        (change)="renderText.set($event.checked)"
+      >
         Render text layer
       </mat-slide-toggle>
     </div>
 
     <div class="mb">
-      <mat-slide-toggle [(ngModel)]="autoresize">
+      <mat-slide-toggle
+        [checked]="autoresize()"
+        (change)="autoresize.set($event.checked)"
+      >
         Auto resize
       </mat-slide-toggle>
     </div>
 
     <div class="mb">
-      <mat-slide-toggle [(ngModel)]="showAll">
+      <mat-slide-toggle
+        [checked]="showAll()"
+        (change)="showAll.set($event.checked)"
+      >
         Show all pages
       </mat-slide-toggle>
     </div>
 
     <div class="mb">
-      <mat-slide-toggle [(ngModel)]="enablePan"> Enable Pan </mat-slide-toggle>
+      <mat-slide-toggle
+        [checked]="enablePan()"
+        (change)="enablePan.set($event.checked)"
+      > Enable Pan </mat-slide-toggle>
     </div>
 
     <!-- <div class="mb">
-        <mat-slide-toggle [(ngModel)]="disableStream">
+        <mat-slide-toggle
+          [checked]="disableStream()"
+          (change)="disableStream.set($event.checked)"
+        >
           Disable stream
         </mat-slide-toggle>
       </div>
 
       <div class="mb">
-        <mat-slide-toggle [(ngModel)]="disableRange">
+        <mat-slide-toggle
+          [checked]="disableRange()"
+          (change)="disableRange.set($event.checked)"
+        >
           Disable range
         </mat-slide-toggle>
       </div> -->
 
-    @if (!originalSize) {
+    @if (!originalSize()) {
       <mat-form-field class="full-width">
         <mat-label>Select an option</mat-label>
         <mat-select [(value)]="zoomScale">
@@ -137,12 +162,11 @@
           matInput
           type="number"
           placeholder="Zoom"
-          [(ngModel)]="zoom"
-          pattern="-?[0-9]*(\.[0-9]+)?"
-          max="maxZoom"
-          min="minZoom"
+          [value]="zoom()"
+          (input)="setNumber(zoom, $event)"
+          [min]="minZoom()"
+          [max]="maxZoom()"
         />
-        <mat-error>Input is not a number!</mat-error>
       </mat-form-field>
 
       <button (click)="incrementZoom(0.1)" mat-button type="button">
@@ -173,10 +197,9 @@
           matInput
           type="number"
           placeholder="minZoom"
-          [(ngModel)]="minZoom"
-          pattern="-?[0-9]*(\.[0-9]+)?"
+          [value]="minZoom()"
+          (input)="setNumber(minZoom, $event)"
         />
-        <mat-error>Input is not a number!</mat-error>
       </mat-form-field>
     </div>
 
@@ -188,22 +211,24 @@
           matInput
           type="number"
           placeholder="maxZoom"
-          [(ngModel)]="maxZoom"
-          pattern="-?[0-9]*(\.[0-9]+)?"
+          [value]="maxZoom()"
+          (input)="setNumber(maxZoom, $event)"
         />
-        <mat-error>Input is not a number!</mat-error>
       </mat-form-field>
     </div>
 
-    @if (showAll) {
+    @if (showAll()) {
       <div class="mb">
-        <mat-slide-toggle [(ngModel)]="stickToPage">
+        <mat-slide-toggle
+          [checked]="stickToPage()"
+          (change)="stickToPage.set($event.checked)"
+        >
           Stick to page
         </mat-slide-toggle>
       </div>
     }
 
-    @if ((stickToPage && showAll) || !showAll) {
+    @if ((stickToPage() && showAll()) || !showAll()) {
       <div class="mb">
         <button (click)="incrementPage(-1)" mat-button type="button">
           Previous
@@ -213,12 +238,11 @@
             matInput
             type="number"
             placeholder="Page"
-            [(ngModel)]="page"
-            pattern="-?[0-9]*(\.[0-9]+)?"
+            [value]="page()"
+            (input)="setNumber(page, $event)"
           />
-          <mat-error>Input is not a number!</mat-error>
         </mat-form-field>
-        @if (pdf) {
+        @if (pdf(); as pdf) {
           <span>of {{ pdf.numPages }}</span>
         }
         <button (click)="incrementPage(1)" mat-button type="button">
@@ -257,10 +281,9 @@
           matInput
           type="number"
           placeholder="Rotation"
-          [ngModel]="rotation"
+          [value]="rotation()"
           disabled
         />
-        <mat-error>Input is not a number!</mat-error>
       </mat-form-field>
 
       <button
@@ -287,17 +310,20 @@
       </button>
     </div>
 
-    @if (showAll) {
+    @if (showAll()) {
       <div class="mb">
-        <mat-slide-toggle [(ngModel)]="isOutlineShown">
+        <mat-slide-toggle
+          [checked]="isOutlineShown()"
+          (change)="isOutlineShown.set($event.checked)"
+        >
           Show outline
         </mat-slide-toggle>
       </div>
     }
 
-    @if (showAll && isOutlineShown) {
+    @if (showAll() && isOutlineShown()) {
       <div>
-        @for (item of outline; track item) {
+        @for (item of outline(); track item) {
           <ul class="outline-list">
             <li>
               <a (click)="navigateTo(item.dest)">
@@ -327,7 +353,7 @@
           id="pdfQueryInput"
           type="text"
           placeholder="Search..."
-          [value]="pdfQuery"
+          [value]="pdfQuery()"
           (input)="searchQueryChanged($any($event.target).value)"
           (keyup.enter)="searchQueryChanged(queryInp.value)"
         />
@@ -335,18 +361,16 @@
       </mat-form-field>
     </div>
 
-    @if (!isLoaded && !error && progressData) {
+    @if (!isLoaded() && !error() && progressData()) {
       <div id="progress">
         <div class="bg">
           <div
             class="bar"
-            [style.width]="
-              (progressData.loaded / progressData.total) * 100 + '%'
-            "
+            [style.width.%]="progressPercent()"
           ></div>
         </div>
         <span
-          >{{ getInt((progressData.loaded / progressData.total) * 100) }}%</span
+          >{{ progressPercent() }}%</span
         >
       </div>
     }
@@ -354,27 +378,28 @@
 
   <mat-drawer-content>
     <pdf-viewer
-      [src]="pdfSrc"
+      [src]="pdfSrc()"
       [(page)]="page"
-      [rotation]="rotation"
-      [original-size]="originalSize"
-      [show-all]="showAll"
-      [fit-to-page]="fitToPage"
+      [rotation]="rotation()"
+      [original-size]="originalSize()"
+      [show-all]="showAll()"
+      [fit-to-page]="fitToPage()"
       (after-load-complete)="afterLoadComplete($event)"
       [(zoom)]="zoom"
-      [zoom-scale]="zoomScale"
-      [stick-to-page]="stickToPage"
-      [render-text]="renderText"
+      [zoom-scale]="zoomScale()"
+      [stick-to-page]="stickToPage()"
+      [render-text]="renderText()"
       [external-link-target]="'blank'"
-      [autoresize]="autoresize"
+      [autoresize]="autoresize()"
       (error)="onError($event)"
       (on-progress)="onProgress($event)"
       (page-rendered)="pageRendered($event)"
       (pages-initialized)="pageInitialized($event)"
       (pageChange)="pageChange($event)"
       [show-borders]="false"
-      [minZoom]="minZoom"
-      [maxZoom]="maxZoom"
+      [minZoom]="minZoom()"
+      [maxZoom]="maxZoom()"
+      [enablePan]="enablePan()"
     ></pdf-viewer>
   </mat-drawer-content>
 </mat-drawer-container>
