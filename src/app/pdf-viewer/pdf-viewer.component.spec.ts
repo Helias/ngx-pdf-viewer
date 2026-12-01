@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PdfViewerComponent } from './pdf-viewer.component';
 import { PdfViewerModule } from './pdf-viewer.module';
@@ -29,20 +29,18 @@ describe(PdfViewerComponent.name, () => {
     };
   }
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [TestComponent],
       providers: [ZoomService, PanService],
-    })
-      .compileComponents()
-      .then(() => {
-        testFixture = TestBed.createComponent(TestComponent);
-        testApp = testFixture.debugElement.componentInstance;
+    }).compileComponents();
 
-        pdfViewerFixture = TestBed.createComponent(PdfViewerComponent);
-        pdfViewer = pdfViewerFixture.debugElement.componentInstance;
-      });
-  }));
+    testFixture = TestBed.createComponent(TestComponent);
+    testApp = testFixture.debugElement.componentInstance;
+
+    pdfViewerFixture = TestBed.createComponent(PdfViewerComponent);
+    pdfViewer = pdfViewerFixture.debugElement.componentInstance;
+  });
 
   it('should create test component', () => {
     expect(testApp).toBeTruthy();
@@ -54,10 +52,10 @@ describe(PdfViewerComponent.name, () => {
       setPdf(10);
 
       [1, 3, 7, 10].forEach((page: number) => {
-        expect((pdfViewer as any).getValidPageNumber(page)).toBe(
-          page,
+        expect(
+          (pdfViewer as any).getValidPageNumber(page),
           `page: ${page}`
-        );
+        ).toBe(page);
       });
     });
 
@@ -78,11 +76,13 @@ describe(PdfViewerComponent.name, () => {
   describe('getScale', () => {
     it('should get scale 1 with viewportWidth = 0 or viewerContainerWidth = 0', () => {
       pdfViewerFixture.detectChanges();
-      const spy = spyOnProperty(
-        (pdfViewer as any).pdfViewerContainer.nativeElement,
-        'clientWidth',
-        'get'
-      ).and.returnValue(0);
+      const spy = vi
+        .spyOn(
+          (pdfViewer as any).pdfViewerContainer.nativeElement,
+          'clientWidth',
+          'get'
+        )
+        .mockReturnValue(0);
 
       expect((pdfViewer as any).getScale(0)).toBe(1);
       expect(spy).toHaveBeenCalled();

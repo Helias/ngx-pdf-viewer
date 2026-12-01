@@ -34,7 +34,7 @@ describe(PanService.name, () => {
 
       service.startPan(event, container);
 
-      expect(service['isPanning']).toBeFalse();
+      expect(service['isPanning']).toBe(false);
     });
 
     it('should start panning and set initial values if enablePan is true', () => {
@@ -42,11 +42,11 @@ describe(PanService.name, () => {
       const event = new MouseEvent('mousedown', { clientX: 100, clientY: 200 });
       container.scrollLeft = 50;
       container.scrollTop = 60;
-      spyOn(event, 'preventDefault');
+      vi.spyOn(event, 'preventDefault').mockReturnValue(undefined);
 
       service.startPan(event, container);
 
-      expect(service['isPanning']).toBeTrue();
+      expect(service['isPanning']).toBe(true);
       expect(service['mouseStartX']).toBe(100);
       expect(service['mouseStartY']).toBe(200);
       expect(service['scrollLeft']).toBe(50);
@@ -63,7 +63,7 @@ describe(PanService.name, () => {
 
       service.endPan(container);
 
-      expect(service['isPanning']).toBeFalse();
+      expect(service['isPanning']).toBe(false);
       expect(container.style.cursor).toBe('');
     });
 
@@ -74,7 +74,7 @@ describe(PanService.name, () => {
 
       service.endPan(container);
 
-      expect(service['isPanning']).toBeFalse();
+      expect(service['isPanning']).toBe(false);
       expect(container.style.cursor).toBe('grab');
     });
   });
