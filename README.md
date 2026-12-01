@@ -44,7 +44,7 @@ See the [changelog](CHANGELOG.md) when upgrading from 1.x.
 2. Update the import paths:
 
    ```diff
-   - import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
+   - import { PdfViewerModule } from 'ng2-pdf-viewer';
    + import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
    ```
 
@@ -52,32 +52,16 @@ Nothing else changes: the API is the same as ng2-pdf-viewer 10.4.0. Note that mo
 
 ## Usage
 
-Add `PdfViewerModule` to your module's `imports`
+`PdfViewerComponent` is standalone. Add it to your component's `imports` (on Angular 18 and older, also set `standalone: true` on your component):
 
 ```typescript
-import { NgModule } from '@angular/core';
-import { BrowserModule } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component';
-
-import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
-
-@NgModule({
-  imports: [BrowserModule, PdfViewerModule],
-  declarations: [AppComponent],
-  bootstrap: [AppComponent],
-})
-class AppModule {}
-
-platformBrowserDynamic().bootstrapModule(AppModule);
-```
-
-And then use it in your component
-
-```typescript
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { PdfViewerComponent } from '@helias32/ngx-pdf-viewer';
 
 @Component({
   selector: 'example-app',
+  imports: [PdfViewerComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: ` <pdf-viewer [src]="pdfSrc" [render-text]="true" [original-size]="false" style="width: 400px; height: 500px"></pdf-viewer> `,
 })
 export class AppComponent {
@@ -85,20 +69,19 @@ export class AppComponent {
 }
 ```
 
-`PdfViewerComponent` is standalone too, so a standalone component can import either `PdfViewerModule` or `PdfViewerComponent` directly (on Angular 18 and older, also set `standalone: true` on your component):
+The component uses `OnPush` change detection and works in `OnPush` hosts.
+
+`PdfViewerModule` still works in NgModule-based apps, but it is deprecated and will be removed in a future major version:
 
 ```typescript
-import { Component } from '@angular/core';
-import { PdfViewerComponent } from '@helias32/ngx-pdf-viewer';
+import { NgModule } from '@angular/core';
+import { PdfViewerModule } from '@helias32/ngx-pdf-viewer';
 
-@Component({
-  selector: 'example-app',
-  imports: [PdfViewerComponent],
-  template: ` <pdf-viewer [src]="pdfSrc" style="width: 400px; height: 500px"></pdf-viewer> `,
+@NgModule({
+  imports: [PdfViewerModule],
+  // ...
 })
-export class AppComponent {
-  pdfSrc = 'https://vadimdez.github.io/ng2-pdf-viewer/assets/pdf-test.pdf';
-}
+export class FeatureModule {}
 ```
 
 ## Zoom and pan

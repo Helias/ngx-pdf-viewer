@@ -1,14 +1,13 @@
-/**
- * Created by vadimdez on 01/11/2016.
- */
 import { NgModule } from '@angular/core';
 
 import { PdfViewerComponent } from './pdf-viewer.component';
 
-export * from './typings';
-
+/**
+ * @deprecated `PdfViewerComponent` is standalone: add it to your component's
+ * `imports` instead. This module will be removed in a future major version.
+ */
 @NgModule({
   imports: [PdfViewerComponent],
-  exports: [PdfViewerComponent]
+  exports: [PdfViewerComponent],
 })
 export class PdfViewerModule {}

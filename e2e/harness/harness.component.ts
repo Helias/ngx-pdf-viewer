@@ -11,9 +11,8 @@ import {
   PDFDocumentProxy,
   PDFProgressData,
   PDFSource,
-  PdfViewerModule,
   ZoomScale,
-} from '../../src/app/pdf-viewer/pdf-viewer.module';
+} from '../../src/app/pdf-viewer/typings';
 
 /**
  * Test-only host for the Playwright suite. Every viewer input is driven by
@@ -86,7 +85,7 @@ function readConfig(): HarnessConfig {
 
 @Component({
   selector: 'harness-root',
-  imports: [PdfViewerModule],
+  imports: [PdfViewerComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (mounted) {

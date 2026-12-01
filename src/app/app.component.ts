@@ -13,12 +13,11 @@ import { FormsModule } from '@angular/forms';
 
 import { DemoMaterialModule } from './material.module';
 import {
-  PdfViewerModule,
   PDFDocumentProxy,
   PDFProgressData,
   PDFSource,
   ZoomScale,
-} from './pdf-viewer/pdf-viewer.module';
+} from './pdf-viewer/typings';
 
 import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
 
@@ -27,7 +26,7 @@ import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, DemoMaterialModule, PdfViewerModule],
+  imports: [CommonModule, FormsModule, DemoMaterialModule, PdfViewerComponent],
 })
 export class AppComponent implements OnInit {
   pdfSrc: string | Uint8Array | PDFSource = './assets/pdf-test.pdf';

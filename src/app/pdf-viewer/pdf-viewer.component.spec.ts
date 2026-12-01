@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { PdfViewerComponent } from './pdf-viewer.component';
 import { PdfViewerModule } from './pdf-viewer.module';
@@ -11,10 +12,17 @@ import { ZoomService } from './services/zoom.service';
 
 @Component({
   template: ` <pdf-viewer></pdf-viewer> `,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [PdfViewerModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerComponent],
 })
 class TestComponent {}
+
+@Component({
+  template: ` <pdf-viewer></pdf-viewer> `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerModule],
+})
+class ModuleTestComponent {}
 
 describe(PdfViewerComponent.name, () => {
   let pdfViewerFixture: ComponentFixture<PdfViewerComponent>;
@@ -45,6 +53,14 @@ describe(PdfViewerComponent.name, () => {
   it('should create test component', () => {
     expect(testApp).toBeTruthy();
     expect(pdfViewer).toBeTruthy();
+  });
+
+  it('should still provide <pdf-viewer> through the deprecated PdfViewerModule', () => {
+    const fixture = TestBed.createComponent(ModuleTestComponent);
+    fixture.detectChanges();
+    expect(
+      fixture.debugElement.query(By.directive(PdfViewerComponent))
+    ).toBeTruthy();
   });
 
   describe('getValidPageNumber', () => {
