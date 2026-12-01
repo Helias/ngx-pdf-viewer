@@ -753,7 +753,7 @@ To copy them from `node_modules` at build time, add them to the `assets` of your
 ]
 ```
 
-Then use `(window as any).pdfWorkerSrc = 'assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"`, `wasmUrl: 'assets/pdfjs/wasm/'` and `[image-resources-path]="'assets/pdfjs/images/'"`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
+Then use `(window as any).pdfWorkerSrc = './assets/pdfjs/pdf.worker.min.mjs';`, `[c-maps-url]="'assets/cmaps/'"`, `wasmUrl: 'assets/pdfjs/wasm/'` and `[image-resources-path]="'assets/pdfjs/images/'"`. The files are copied from the installed `pdfjs-dist` on every build, so they always match its version.
 
 ## Search in the PDF
 
