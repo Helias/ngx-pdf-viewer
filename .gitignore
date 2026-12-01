@@ -49,3 +49,8 @@ Thumbs.db
 
 # Vitest
 /.vitest
+
+# Agents: track installed skills, keep everything else (e.g. plans) local
+!/.agents/
+/.agents/*
+!/.agents/skills/
