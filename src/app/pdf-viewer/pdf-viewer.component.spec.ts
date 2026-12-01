@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   NgZone,
+  signal,
   viewChild,
   ɵNoopNgZone as NoopNgZone,
 } from '@angular/core';
@@ -54,6 +55,19 @@ class VisibleHostComponent {
   readonly viewer = viewChild.required(PdfViewerComponent);
 }
 
+@Component({
+  template: `
+    <pdf-viewer [(page)]="page" (pageChange)="changes.push($event)"></pdf-viewer>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PdfViewerComponent],
+})
+class TwoWayHostComponent {
+  readonly viewer = viewChild.required(PdfViewerComponent);
+  readonly page = signal(1);
+  readonly changes: number[] = [];
+}
+
 /** Waits for the next layout, its ResizeObserver callbacks and the task they queue. */
 async function settle(): Promise<void> {
   await new Promise((resolve) =>
@@ -76,6 +90,10 @@ describe(PdfViewerComponent.name, () => {
   let pdfViewer: PdfViewerComponent;
   let testFixture: ComponentFixture<TestComponent>;
   let testApp: TestComponent;
+
+  function setInput(name: string, value: unknown) {
+    pdfViewerFixture.componentRef.setInput(name, value);
+  }
 
   function setPdf(numPages: number) {
     (pdfViewer as any)._pdf = {
@@ -158,14 +176,14 @@ describe(PdfViewerComponent.name, () => {
     const wasmUrl = `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/wasm/`;
 
     it('should check default url', () => {
-      expect((pdfViewer as any)._cMapsUrl).toBe(
+      expect(pdfViewer.cMapsUrl()).toBe(
         `https://unpkg.com/pdfjs-dist@${(PDFJS as any).version}/cmaps/`
       );
     });
 
     it('should leave out the cmaps without a cmaps url', () => {
-      pdfViewer.cMapsUrl = '';
-      pdfViewer.src = src;
+      setInput('c-maps-url', '');
+      setInput('src', src);
 
       expect((pdfViewer as any).getDocumentParams()).toEqual({
         url: src,
@@ -177,7 +195,7 @@ describe(PdfViewerComponent.name, () => {
     });
 
     it('should let src override the wasm url', () => {
-      pdfViewer.src = { url: src, wasmUrl: '/assets/wasm/' };
+      setInput('src', { url: src, wasmUrl: '/assets/wasm/' });
 
       expect((pdfViewer as any).getDocumentParams().wasmUrl).toBe(
         '/assets/wasm/'
@@ -185,8 +203,8 @@ describe(PdfViewerComponent.name, () => {
     });
 
     it('should return object', () => {
-      pdfViewer.src = src;
-      pdfViewer.cMapsUrl = cMapUrl;
+      setInput('src', src);
+      setInput('c-maps-url', cMapUrl);
 
       expect((pdfViewer as any).getDocumentParams()).toEqual({
         url: src,
@@ -200,8 +218,8 @@ describe(PdfViewerComponent.name, () => {
     });
 
     it('should return object when src is an object', () => {
-      pdfViewer.src = { url: src };
-      pdfViewer.cMapsUrl = cMapUrl;
+      setInput('src', { url: src });
+      setInput('c-maps-url', cMapUrl);
 
       expect((pdfViewer as any).getDocumentParams()).toEqual({
         url: src,
@@ -216,8 +234,8 @@ describe(PdfViewerComponent.name, () => {
 
     it('should return object when src is an object with byte array', () => {
       const srcUrl = new Uint8Array(1);
-      pdfViewer.src = { url: srcUrl as any };
-      pdfViewer.cMapsUrl = cMapUrl;
+      setInput('src', { url: srcUrl as any });
+      setInput('c-maps-url', cMapUrl);
 
       expect((pdfViewer as any).getDocumentParams()).toEqual({
         url: srcUrl,
@@ -244,16 +262,121 @@ describe(PdfViewerComponent.name, () => {
     });
 
     it('should pass the given path to pdf.js', () => {
-      pdfViewer.imageResourcesPath = 'assets/pdfjs/images/';
+      setInput('image-resources-path', 'assets/pdfjs/images/');
 
       expect(viewerOptions().imageResourcesPath).toBe('assets/pdfjs/images/');
     });
 
     it('should fall back to the default for an empty path', () => {
-      pdfViewer.imageResourcesPath = 'assets/pdfjs/images/';
-      pdfViewer.imageResourcesPath = '';
+      setInput('image-resources-path', 'assets/pdfjs/images/');
+      setInput('image-resources-path', '');
 
       expect(viewerOptions().imageResourcesPath).toBe(defaultPath);
+    });
+  });
+
+  describe('inputs that act when they change', () => {
+    function update(name: string, value: unknown) {
+      setInput(name, value);
+      pdfViewerFixture.detectChanges();
+    }
+
+    it('should parse the page and fall back to page 1', () => {
+      update('page', '3');
+      expect((pdfViewer as any)._page).toBe(3);
+
+      update('page', 'abc');
+      expect((pdfViewer as any)._page).toBe(1);
+    });
+
+    it('should clamp the page to the document and report it asynchronously', async () => {
+      setPdf(5);
+      const emitted: number[] = [];
+      pdfViewer.page.subscribe((page) => emitted.push(page));
+
+      update('page', 9);
+      expect((pdfViewer as any)._page).toBe(5);
+      expect(emitted).toEqual([]);
+
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(emitted).toEqual([5]);
+    });
+
+    it('should not report a page that needs no clamping', async () => {
+      setPdf(5);
+      const emitted: number[] = [];
+      pdfViewer.page.subscribe((page) => emitted.push(page));
+
+      update('page', 4);
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect((pdfViewer as any)._page).toBe(4);
+      expect(emitted).toEqual([]);
+    });
+
+    it('should keep [(page)] and (pageChange) working for the host', async () => {
+      const fixture = TestBed.createComponent(TwoWayHostComponent);
+      fixture.detectChanges();
+      (fixture.componentInstance.viewer() as any)._pdf = { numPages: 5 };
+
+      fixture.componentInstance.page.set(7);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.changes).toEqual([]);
+
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(fixture.componentInstance.page()).toBe(5);
+      expect(fixture.componentInstance.changes).toEqual([5]);
+    });
+
+    it('should ignore a zoom <= 0 and keep the zoom within min and max zoom', () => {
+      const zoomService: ZoomService = (pdfViewer as any).zoomService;
+
+      update('zoom', 2);
+      expect(zoomService.zoom).toBe(2);
+
+      update('zoom', 0);
+      expect(zoomService.zoom).toBe(2);
+
+      update('maxZoom', 1.5);
+      expect(zoomService.zoom).toBe(1.5);
+
+      setInput('zoom', 0.1);
+      update('minZoom', 0.5);
+      expect(zoomService.zoom).toBe(0.5);
+    });
+
+    it('should ignore a rotation that is not a multiple of 90 degrees', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        update('rotation', 90);
+        expect((pdfViewer as any)._rotation).toBe(90);
+
+        update('rotation', 45);
+        expect((pdfViewer as any)._rotation).toBe(90);
+        expect(warn).toHaveBeenCalledWith('Invalid pages rotation angle.');
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('should enable panning and show the grab cursor', () => {
+      pdfViewerFixture.detectChanges();
+      update('enablePan', true);
+
+      expect((pdfViewer as any).panService.enablePan).toBe(true);
+      expect(
+        (pdfViewer as any).pdfViewerContainer.nativeElement.style.cursor
+      ).toBe('grab');
+    });
+
+    it('should coerce autoresize, fit-to-page and show-borders to booleans', () => {
+      setInput('autoresize', 0);
+      setInput('fit-to-page', 1);
+      setInput('show-borders', 'yes');
+
+      expect(pdfViewer.autoresize()).toBe(false);
+      expect(pdfViewer.fitToPage()).toBe(true);
+      expect(pdfViewer.showBorders()).toBe(true);
     });
   });
 

@@ -27,7 +27,7 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 npm install @helias32/ngx-pdf-viewer
 ```
 
-The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 16 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
+The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 17.3 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
 
 pdf.js 6 needs Chrome 125+ or Safari 18+. Version 1.x of this package (pdf.js 4.8) is the one to use for older browsers.
 
@@ -113,6 +113,8 @@ export class AppComponent {
 Pinch-to-zoom is always active on touch screens.
 
 ## Options
+
+The options are signal inputs and outputs. To set an input from code, call `componentRef.setInput()` with its template name, for example `setInput('page', 2)`.
 
 - [[src]](#src)
 - [[(page)]](#page)
