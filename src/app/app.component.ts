@@ -31,6 +31,7 @@ import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
 })
 export class AppComponent implements OnInit {
   pdfSrc: string | Uint8Array | PDFSource = './assets/pdf-test.pdf';
+  private uploadedPdf?: Uint8Array;
 
   error: any;
   page = 1;
@@ -111,7 +112,9 @@ export class AppComponent implements OnInit {
       const reader = new FileReader();
 
       reader.onload = (e: any) => {
-        this.pdfSrc = e.target.result;
+        this.uploadedPdf = new Uint8Array(e.target.result);
+        // pdf.js detaches the bytes it is given, so keep the original for a reload with a password.
+        this.pdfSrc = this.uploadedPdf.slice();
       };
 
       reader.readAsArrayBuffer($pdf.files[0]);
@@ -160,13 +163,15 @@ export class AppComponent implements OnInit {
   setPassword(password: string): void {
     let newSrc: PDFSource;
 
-    if (this.pdfSrc instanceof ArrayBuffer) {
-      newSrc = { data: this.pdfSrc as any };
-      // newSrc = { data: this.pdfSrc };
-    } else if (typeof this.pdfSrc === 'string') {
+    if (typeof this.pdfSrc === 'string') {
       newSrc = { url: this.pdfSrc };
+    } else if (this.pdfSrc instanceof Uint8Array) {
+      newSrc = { data: (this.uploadedPdf ?? this.pdfSrc).slice() };
     } else {
       newSrc = { ...this.pdfSrc };
+      if (newSrc.data && this.uploadedPdf) {
+        newSrc.data = this.uploadedPdf.slice();
+      }
     }
 
     newSrc.password = password;

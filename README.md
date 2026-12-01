@@ -26,7 +26,11 @@ ngx-pdf-viewer is a maintained continuation of [ng2-pdf-viewer](https://github.c
 npm install @helias32/ngx-pdf-viewer
 ```
 
-The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 4.8.69. It works with Angular 16 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
+The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js (`pdfjs-dist`) 6.5.438. It works with Angular 16 or later. With TypeScript older than 5.6 (Angular 18 and older, or Angular 19 on TypeScript 5.5), set `"skipLibCheck": true` in your `tsconfig.json`, because the pdf.js type definitions need TypeScript 5.6.
+
+pdf.js 6 needs Chrome 125+ or Safari 18+. Version 1.x of this package (pdf.js 4.8) is the one to use for older browsers.
+
+See the [changelog](CHANGELOG.md) when upgrading from 1.x.
 
 ## Migrating from ng2-pdf-viewer
 
@@ -486,6 +490,12 @@ Default url is `https://unpkg.com/pdfjs-dist@<version>/cmaps/`, where `<version>
 
 To serve cmaps on your own you need to copy `node_modules/pdfjs-dist/cmaps` to `assets/cmaps`.
 
+pdf.js also loads wasm decoders for JPEG 2000 and JBIG2 images, from `https://unpkg.com/pdfjs-dist@<version>/wasm/` by default. To serve them yourself, copy `node_modules/pdfjs-dist/wasm` to your assets and pass the url with the document:
+
+```
+[src]="{ url: pdfUrl, wasmUrl: 'assets/pdfjs/wasm/' }"
+```
+
 ---
 
 #### [disableStream]
@@ -700,9 +710,9 @@ onFileSelected() {
 
 ## Set custom path to the worker
 
-By default the `worker` is loaded from `cdn.jsdelivr.net`.
+By default the `worker` is loaded from `cdn.jsdelivr.net`, in the same version as the installed `pdfjs-dist`.
 
-In your code update `path` to the worker to be for example `/pdf.worker.mjs`
+To serve it yourself, copy `node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs` to your assets. The worker must be the same version as `pdfjs-dist`, so copy it again whenever you upgrade. Then set the path to the worker, for example `/pdf.worker.mjs`
 
 ```typescript
 (window as any).pdfWorkerSrc = '/pdf.worker.mjs';

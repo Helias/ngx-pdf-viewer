@@ -10,6 +10,7 @@ export const DEMO_URL = 'http://localhost:4200/';
 export const FIXTURES_DIR = join(__dirname, '..', 'fixtures');
 export const MULTIPAGE = 'fixtures/multipage.pdf';
 export const PROTECTED = 'fixtures/protected.pdf';
+export const JPX = 'fixtures/jpx.pdf';
 /** Letter width in CSS px at scale 1 (612pt * 96/72). */
 export const PAGE_WIDTH_PX = 816;
 export const PAGE_HEIGHT_PX = 1056;
