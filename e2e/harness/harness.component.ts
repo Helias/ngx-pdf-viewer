@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   signal,
   viewChild,
@@ -88,7 +87,6 @@ function readConfig(): HarnessConfig {
 @Component({
   selector: 'harness-root',
   imports: [PdfViewerComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mounted()) {
       @let config = cfg();
