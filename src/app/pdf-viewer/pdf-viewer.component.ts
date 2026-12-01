@@ -26,7 +26,7 @@ import { debounceTime, filter, takeUntil } from 'rxjs/operators';
 import { createEventBus } from '../utils/event-bus-utils';
 import { assign, isSSR } from '../utils/helpers';
 
-import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import { DocumentInitParameters } from 'pdfjs-dist/types/src/display/api';
 import { PanService } from './services/pan.service';
 import { ZoomService } from './services/zoom.service';
@@ -39,10 +39,6 @@ import type {
   PDFViewerOptions,
   ZoomScale,
 } from './typings';
-
-if (!isSSR()) {
-  assign(PDFJS, 'verbosity', VerbosityLevel.INFOS);
-}
 
 // @ts-expect-error This does not exist outside of polyfill which this is doing
 if (typeof Promise.withResolvers === 'undefined' && window) {
@@ -542,8 +538,6 @@ export class PdfViewerComponent
     if (this.pdfViewer) {
       this.pdfViewer.setDocument(null as any);
     }
-
-    assign(PDFJS, 'disableTextLayer', !this._renderText);
 
     this.initPDFServices();
 
