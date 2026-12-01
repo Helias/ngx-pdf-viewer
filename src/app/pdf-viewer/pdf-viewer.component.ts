@@ -99,6 +99,7 @@ export class PdfViewerComponent
 
   private isVisible = false;
   private visibilityObserver?: ResizeObserver;
+  private isDestroyed = false;
 
   private _cMapsUrl =
     typeof PDFJS !== 'undefined'
@@ -334,6 +335,7 @@ export class PdfViewerComponent
       this.updateSizeSub$.unsubscribe();
     }
 
+    this.isDestroyed = true;
     this.visibilityObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
@@ -721,8 +723,7 @@ export class PdfViewerComponent
    * pdf.js can't lay out pages in a hidden container (e.g. an inactive tab), so
    * the viewer starts once it is displayed. A ResizeObserver notices that without
    * depending on the host's change detection, which may never run again for an
-   * OnPush or zoneless host. It reports once right after observe(), so a viewer
-   * that is already visible starts on the next frame.
+   * OnPush or zoneless host.
    */
   private initializeWhenVisible(): void {
     if (isSSR() || this.isInitialized) {
@@ -731,8 +732,12 @@ export class PdfViewerComponent
 
     const container = this.pdfViewerContainer.nativeElement;
 
-    this.visibilityObserver = new ResizeObserver(() => {
-      if (this.isInitialized || container.offsetParent == null) {
+    const start = () => {
+      if (
+        this.isInitialized ||
+        this.isDestroyed ||
+        container.offsetParent == null
+      ) {
         return;
       }
 
@@ -746,8 +751,18 @@ export class PdfViewerComponent
         this.initialize();
         this.ngOnChanges({ src: this.src } as any);
       });
-    });
-    this.visibilityObserver.observe(container);
+    };
+
+    // ResizeObserver doesn't run in background tabs or jsdom, so check once on
+    // our own too.
+    setTimeout(start);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      // not from inside the callback: pdf.js observes the same element, which
+      // would make the browser report a "ResizeObserver loop" error
+      this.visibilityObserver = new ResizeObserver(() => setTimeout(start));
+      this.visibilityObserver.observe(container);
+    }
   }
 
   private setupResizeListener(): void {

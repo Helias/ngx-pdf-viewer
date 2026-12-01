@@ -10,6 +10,7 @@ Feature: Loading documents
     And page-rendered was emitted for page 1
     And the viewer has 3 pages
     And the canvas of page 1 is visible and not empty
+    And the page reported no errors
 
   Scenario: Loading a PDF from a Uint8Array
     Given the harness is open without a document
@@ -49,3 +50,4 @@ Feature: Loading documents
     Then after-load-complete reports 3 pages
     And page-rendered is emitted
     And the canvas of page 1 is visible and not empty
+    And the page reported no errors

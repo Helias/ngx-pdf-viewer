@@ -14,6 +14,10 @@ When('the viewer is shown from outside Angular', async ({ harness }) => {
   });
 });
 
+Then('the page reported no errors', async ({ harness }) => {
+  expect(await harness.errors()).toEqual([]);
+});
+
 When('I load {string} as bytes', async ({ harness }, url: string) => {
   await harness.page.evaluate((u) => (window as any).harness.loadBytes(u), url);
 });

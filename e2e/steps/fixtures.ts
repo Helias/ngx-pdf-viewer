@@ -133,6 +133,11 @@ export class Harness {
 
   constructor(readonly page: Page) {
     page.on('console', (m) => this.console.push(m.text()));
+    // window error events also cover errors no script threw, like a ResizeObserver loop
+    void page.addInitScript(() => {
+      (window as any).pageErrors = [];
+      window.addEventListener('error', (e) => (window as any).pageErrors.push(e.message));
+    });
   }
 
   readonly container = () => this.page.locator('#viewer .ng2-pdf-viewer-container');
@@ -163,6 +168,10 @@ export class Harness {
       const { src, ...rest } = (window as any).harness.config;
       return { ...rest, src: typeof src === 'string' ? src : null };
     });
+  }
+
+  errors(): Promise<string[]> {
+    return this.page.evaluate(() => (window as any).pageErrors as string[]);
   }
 
   events(type?: string): Promise<HarnessEvent[]> {
