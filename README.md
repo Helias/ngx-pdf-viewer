@@ -69,7 +69,7 @@ export class AppComponent {
 }
 ```
 
-The component uses `OnPush` change detection and works in `OnPush` hosts.
+The component itself uses `OnPush` change detection.
 
 `PdfViewerModule` still works in NgModule-based apps, but it is deprecated and will be removed in a future major version:
 
