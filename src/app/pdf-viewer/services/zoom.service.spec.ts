@@ -29,28 +29,30 @@ describe(ZoomService.name, () => {
 
   describe('initSettings', () => {
     it('should add event listeners to the container', () => {
-      const addEventListenerSpy = spyOn(container, 'addEventListener');
+      const addEventListenerSpy = vi
+        .spyOn(container, 'addEventListener')
+        .mockReturnValue(undefined);
 
       service.initSettings(container, true, true);
 
       expect(addEventListenerSpy).toHaveBeenCalledWith(
         'wheel',
-        jasmine.any(Function),
+        expect.any(Function),
         { passive: false }
       );
       expect(addEventListenerSpy).toHaveBeenCalledWith(
         'touchstart',
-        jasmine.any(Function),
+        expect.any(Function),
         { passive: false }
       );
       expect(addEventListenerSpy).toHaveBeenCalledWith(
         'touchmove',
-        jasmine.any(Function),
+        expect.any(Function),
         { passive: false }
       );
       expect(addEventListenerSpy).toHaveBeenCalledWith(
         'touchend',
-        jasmine.any(Function)
+        expect.any(Function)
       );
     });
   });
@@ -83,41 +85,42 @@ describe(ZoomService.name, () => {
   });
 
   describe('restoreScrollPosition', () => {
-    it('should restore the scroll position', (done) => {
+    it('should restore the scroll position', async () => {
       service['ratioX'] = 0.25;
       service['ratioY'] = 0.25;
 
       service.restoreScrollPosition(container);
 
-      requestAnimationFrame(() => {
-        expect(container.scrollLeft).toBeCloseTo(0);
-        expect(container.scrollTop).toBeCloseTo(0);
-        done();
-      });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      expect(container.scrollLeft).toBeCloseTo(0);
+      expect(container.scrollTop).toBeCloseTo(0);
     });
   });
 
   describe('removeListeners', () => {
     it('should remove event listeners from the container', () => {
-      const removeEventListenerSpy = spyOn(container, 'removeEventListener');
+      const removeEventListenerSpy = vi
+        .spyOn(container, 'removeEventListener')
+        .mockReturnValue(undefined);
       service['wheelHandler'] = () => {};
       service.removeListeners(container);
 
       expect(removeEventListenerSpy).toHaveBeenCalledWith(
         'touchstart',
-        jasmine.any(Function)
+        expect.any(Function)
       );
       expect(removeEventListenerSpy).toHaveBeenCalledWith(
         'touchmove',
-        jasmine.any(Function)
+        expect.any(Function)
       );
       expect(removeEventListenerSpy).toHaveBeenCalledWith(
         'touchend',
-        jasmine.any(Function)
+        expect.any(Function)
       );
       expect(removeEventListenerSpy).toHaveBeenCalledWith(
         'wheel',
-        jasmine.any(Function)
+        expect.any(Function)
       );
     });
   });
@@ -142,7 +145,7 @@ describe(ZoomService.name, () => {
 
       service['onTouchStart'](touchEvent);
 
-      expect(service['isPinching']).toBeTrue();
+      expect(service['isPinching']).toBe(true);
       expect(service['lastDistance']).toBe(100);
     });
   });
@@ -184,7 +187,7 @@ describe(ZoomService.name, () => {
 
       service['onTouchEnd'](touchEvent);
 
-      expect(service['isPinching']).toBeFalse();
+      expect(service['isPinching']).toBe(false);
       expect(service['lastDistance']).toBe(0);
     });
   });
