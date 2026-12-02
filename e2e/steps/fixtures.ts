@@ -7,7 +7,7 @@ import type { HarnessConfig } from '../harness/harness.component';
 import { DemoPage } from '../pages/demo.page';
 import { HarnessPage, PagePoint, ViewerState } from '../pages/harness.page';
 
-export { FIXTURES_DIR, JPX, MULTIPAGE } from '../paths';
+export { FIXTURES_DIR, JPX, MULTIPAGE, PROTECTED } from '../paths';
 /** Letter width in CSS px at scale 1 (612pt * 96/72). */
 export const PAGE_WIDTH_PX = 816;
 export const PAGE_HEIGHT_PX = 1056;

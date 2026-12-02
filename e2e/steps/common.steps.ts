@@ -1,6 +1,6 @@
 import { DataTable } from 'playwright-bdd';
 
-import { Given, Then, When, expect, parseConfig, parseValue } from './fixtures';
+import { Given, PROTECTED, Then, When, expect, parseConfig, parseValue } from './fixtures';
 
 Given('the viewer is loaded', async ({ harnessPage }) => {
   await harnessPage.load();
@@ -36,7 +36,7 @@ When(
 When(
   'I switch to the protected document with password {string}',
   async ({ harnessPage }, password: string) => {
-    await harnessPage.set({ src: { url: 'fixtures/protected.pdf', password } as any });
+    await harnessPage.set({ src: { url: PROTECTED, password } as any });
   },
 );
 
