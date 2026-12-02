@@ -637,6 +637,17 @@ describe(PdfViewerComponent.name, () => {
       expect(emitted[emitted.length - 1]).toBe(zoomService.zoom);
     });
 
+    it('should compute the scale from the page the last re-layout used', () => {
+      const layoutPage = { rotate: 0, getViewport: () => ({ width: 1, height: 1 }) };
+      (pdfViewer as any).layoutPage = layoutPage;
+      const computeScale = vi.spyOn(pdfViewer as any, 'computeScale');
+      const { left, top } = container.getBoundingClientRect();
+
+      wheel(-100, left + 50, top + 50);
+
+      expect(computeScale).toHaveBeenCalledWith(layoutPage);
+    });
+
     it('should ignore the echo of a zoomChange that arrives mid-gesture', () => {
       const { left, top } = container.getBoundingClientRect();
       wheel(-100, left + 50, top + 50);

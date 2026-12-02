@@ -3,7 +3,7 @@ import { BehaviorSubject, Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
 const ZOOM_DEBOUNCE_TIME = 150;
-/** How often a running gesture re-renders the pages and reports its zoom. */
+/** How often a running gesture reports its zoom and starts a new render. */
 export const GESTURE_THROTTLE_TIME = 150;
 /** A gesture ends after this long without a wheel or pinch step. */
 export const GESTURE_SETTLE_TIME = 150;

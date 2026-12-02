@@ -1,8 +1,8 @@
 Feature: Mouse wheel zoom
   Ctrl+wheel (or the plain wheel when isWheelCtrlZoom is false) zooms by 10%
   per 100 px of wheel delta, within minZoom and maxZoom, keeping the document
-  point under the cursor in place. The pages rescale at once; zoomChange and
-  re-renders come every 150 ms while the wheel turns, and once more at the end.
+  point under the cursor in place. The pages rescale at once; zoomChange comes
+  every 150 ms while the wheel turns, and once more at the end.
 
   Scenario: Ctrl+wheel zooms in and out by 10% per notch
     Given the viewer is loaded

@@ -143,6 +143,8 @@ export class PdfViewerComponent
   private destroy$ = new Subject<void>();
   private updateSizeSub$: Subscription | null = null;
   private gestureRenderPending = false;
+  /** The page updateSize computed the scale from last. */
+  private layoutPage: PDFPageProxy | null = null;
   private gestureTarget: { x: number; y: number } | null = null;
   private lastEmittedZoom: number | null = null;
 
@@ -443,6 +445,8 @@ export class PdfViewerComponent
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ([page]: [PDFPageProxy, void]) => {
+          this.layoutPage = page;
+
           if (this.isOptimizeZoom() || this.isWheelZoom()) {
             this.zoomService.saveScrollPosition(
               this.pdfViewerContainer?.nativeElement
@@ -533,7 +537,7 @@ export class PdfViewerComponent
   }
 
   private applyGestureStep(anchor: ZoomAnchor): void {
-    const page = this.currentPdfPage();
+    const page = this.scalePage();
 
     if (!page) {
       return;
@@ -557,7 +561,7 @@ export class PdfViewerComponent
   }
 
   private commitGesture(): void {
-    const page = this.currentPdfPage();
+    const page = this.scalePage();
 
     if (page && this.gestureTarget) {
       const { x, y } = this.gestureTarget;
@@ -578,8 +582,17 @@ export class PdfViewerComponent
     this.emitZoom();
   }
 
-  /** The page updateSize computes the scale from, if pdf.js has loaded it. */
-  private currentPdfPage(): PDFPageProxy | undefined {
+  /**
+   * The page updateSize computes the scale from. Gestures must use the same
+   * one: with original-size=false or fit-to-page the scale depends on the
+   * page's size, so another page would make documents with mixed page sizes
+   * jump.
+   */
+  private scalePage(): PDFPageProxy | undefined {
+    if (this.layoutPage) {
+      return this.layoutPage;
+    }
+
     const pageNumber = this.pdfViewer.currentPageNumber;
 
     return (
@@ -650,6 +663,8 @@ export class PdfViewerComponent
       this._latestScrolledPage = 0;
       this._pdf = undefined;
     }
+
+    this.layoutPage = null;
 
     this.pdfViewer?.setDocument(null as any);
     this.pdfLinkService?.setDocument(null, null);

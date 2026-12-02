@@ -13,7 +13,7 @@ Breaking changes:
 Other changes:
 
 - New `[image-resources-path]` input to serve the annotation icons yourself, for example on an intranet without internet access. It defaults to unpkg, as before.
-- Smoother wheel and pinch zoom. The pages resize right away instead of after the gesture stops, and the point under the cursor or between the fingers stays where it is, instead of the viewport centre. While the gesture goes on, the pages are re-rendered and `(zoomChange)` fires about every 150 ms, then once more when it ends.
+- Smoother wheel and pinch zoom. The pages resize right away instead of after the gesture stops, and the point under the cursor or between the fingers stays where it is, instead of the viewport centre. While the gesture goes on, `(zoomChange)` fires about every 150 ms and the pages get a new render whenever the gesture pauses long enough for it to finish, then `(zoomChange)` fires once more when it ends.
 - The wheel zooms by the size of its delta: 10% per 100 px (one notch of a usual mouse wheel), so trackpads zoom in smaller steps. A zoom-out notch now undoes a zoom-in notch exactly (it used to zoom out by 10% of the new zoom).
 - Setting `[zoom]` to the zoom the viewer already has, like the `[(zoom)]` binding echoing `(zoomChange)` back, no longer lays the pages out again and emits `(zoomChange)` a second time.
 
