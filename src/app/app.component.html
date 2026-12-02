@@ -41,6 +41,7 @@
       <mat-label>Set URL of the PDF file</mat-label>
       <input
         matInput
+        [attr.data-testid]="ids.urlInput"
         type="text"
         placeholder="Set URL of the PDF file"
         [value]="pdfUrl()"
@@ -50,7 +51,12 @@
 
     <div class="select-file__container">
       <p>Or render preview by just selecting PDF file (no upload required)</p>
-      <input (change)="onFileSelected($event)" type="file" id="file" />
+      <input
+        (change)="onFileSelected($event)"
+        type="file"
+        id="file"
+        [attr.data-testid]="ids.fileInput"
+      />
     </div>
 
     @if (error(); as error) {
@@ -95,6 +101,7 @@
 
     <div class="mb">
       <mat-slide-toggle
+        [attr.data-testid]="ids.showAllToggle"
         [checked]="showAll()"
         (change)="showAll.set($event.checked)"
       >
@@ -160,6 +167,7 @@
       <mat-form-field class="page-number">
         <input
           matInput
+          [attr.data-testid]="ids.zoomInput"
           type="number"
           placeholder="Zoom"
           [value]="zoom()"
@@ -169,7 +177,12 @@
         />
       </mat-form-field>
 
-      <button (click)="incrementZoom(0.1)" mat-button type="button">
+      <button
+        (click)="incrementZoom(0.1)"
+        mat-button
+        type="button"
+        [attr.data-testid]="ids.zoomIn"
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="20"
@@ -230,12 +243,18 @@
 
     @if ((stickToPage() && showAll()) || !showAll()) {
       <div class="mb">
-        <button (click)="incrementPage(-1)" mat-button type="button">
+        <button
+          (click)="incrementPage(-1)"
+          mat-button
+          type="button"
+          [attr.data-testid]="ids.prevPage"
+        >
           Previous
         </button>
         <mat-form-field class="page-number">
           <input
             matInput
+            [attr.data-testid]="ids.pageInput"
             type="number"
             placeholder="Page"
             [value]="page()"
@@ -243,9 +262,14 @@
           />
         </mat-form-field>
         @if (pdf(); as pdf) {
-          <span>of {{ pdf.numPages }}</span>
+          <span [attr.data-testid]="ids.pageCount">of {{ pdf.numPages }}</span>
         }
-        <button (click)="incrementPage(1)" mat-button type="button">
+        <button
+          (click)="incrementPage(1)"
+          mat-button
+          type="button"
+          [attr.data-testid]="ids.nextPage"
+        >
           Next
         </button>
       </div>
@@ -351,6 +375,7 @@
           #queryInp
           matInput
           id="pdfQueryInput"
+          [attr.data-testid]="ids.searchInput"
           type="text"
           placeholder="Search..."
           [value]="pdfQuery()"
@@ -378,6 +403,7 @@
 
   <mat-drawer-content>
     <pdf-viewer
+      [attr.data-testid]="ids.viewer"
       [src]="pdfSrc()"
       [(page)]="page"
       [rotation]="rotation()"

@@ -7,6 +7,7 @@ import {
   PDFSource,
   ZoomScale,
 } from '../../src/app/pdf-viewer/typings';
+import { TestIds } from '../test-ids';
 
 /**
  * Test-only host for the Playwright suite. Every viewer input is driven by
@@ -87,7 +88,7 @@ function readConfig(): HarnessConfig {
     @if (mounted()) {
       @let config = cfg();
       <pdf-viewer
-        id="viewer"
+        [attr.data-testid]="ids.viewer"
         [style.width]="config.width"
         [style.height]="config.height"
         [style.display]="config.hidden ? 'none' : null"
@@ -125,6 +126,7 @@ function readConfig(): HarnessConfig {
 })
 export class HarnessComponent {
   private readonly viewerRef = viewChild(PdfViewerComponent);
+  protected readonly ids = TestIds.harness;
   protected readonly cfg = signal(readConfig());
   protected readonly mounted = signal(true);
 
