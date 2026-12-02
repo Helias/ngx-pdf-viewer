@@ -28,6 +28,7 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatToolbar, MatToolbarRow } from '@angular/material/toolbar';
 import { MatTooltip } from '@angular/material/tooltip';
 
+import { TestIds } from '../../e2e/test-ids';
 import { PdfViewerComponent } from './pdf-viewer/pdf-viewer.component';
 import {
   PDFDocumentProxy,
@@ -66,6 +67,7 @@ const MOBILE_MAX_WIDTH = 768;
   },
 })
 export class AppComponent {
+  protected readonly ids = TestIds.demo;
   readonly pdfSrc = signal<string | Uint8Array | PDFSource>(
     './assets/pdf-test.pdf'
   );
