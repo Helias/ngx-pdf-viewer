@@ -10,6 +10,22 @@ export const WHEEL_ZOOM_PER_PX = Math.log(1.1) / 100;
 /** Firefox reports a mouse wheel notch as 3 lines; make that one 100 px notch too. */
 export const WHEEL_LINE_PX = 100 / 3;
 export const WHEEL_PAGE_PX = 800;
+/**
+ * Browsers send a trackpad pinch as wheel events with `ctrlKey` set. Firefox
+ * makes deltaY -100 * ln(scale step) (widget/InputData.cpp), so
+ * e^(-deltaY / 100) follows the fingers. The pdf.js viewer zooms a pinch by
+ * the same factor.
+ */
+export const PINCH_ZOOM_PER_PX = 1 / 100;
+/**
+ * A pinch step is a few px (25 px would already be a 28% step), while a mouse
+ * notch is about 50 px or more, outside macOS. Without a held Ctrl key, a
+ * Ctrl+wheel this small counts as a pinch. A macOS or smooth-scrolling mouse
+ * also sends small deltas, but with Ctrl held down, which rules the pinch
+ * out. Only if that Ctrl was pressed while another window had focus does
+ * such a mouse zoom at pinch speed.
+ */
+export const PINCH_MAX_DELTA_PX = 25;
 
 /**
  * Client coordinates of the content point under the cursor or pinch midpoint

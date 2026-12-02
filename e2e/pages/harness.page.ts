@@ -274,10 +274,17 @@ export class HarnessPage {
   /**
    * Ctrl+wheel steps dispatched from inside the page, `gapMs` apart. Unlike
    * mouse.wheel(), whose round trips take a varying, often long time, this
-   * keeps the gaps exact.
+   * keeps the gaps exact. With `pinch`, the Ctrl key stays up, as in the wheel
+   * events a browser makes from a trackpad pinch.
    */
-  async ctrlWheelInPage(deltaY: number, times: number, gapMs: number): Promise<void> {
+  async ctrlWheelInPage(
+    deltaY: number,
+    times: number,
+    gapMs: number,
+    { pinch = false }: { pinch?: boolean } = {},
+  ): Promise<void> {
     const at = await this.containerCenter();
+    if (!pinch) await this.page.keyboard.down('Control');
     await this.viewer.container.evaluate(
       async (c, { deltaY, times, gapMs, at }) => {
         const target = c.ownerDocument.elementFromPoint(at.x, at.y);
@@ -300,6 +307,7 @@ export class HarnessPage {
       },
       { deltaY, times, gapMs, at },
     );
+    if (!pinch) await this.page.keyboard.up('Control');
   }
 
   /** Plain wheel turn over the container centre. */

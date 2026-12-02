@@ -5,6 +5,8 @@ import { debounceTime } from 'rxjs/operators';
 import {
   GESTURE_SETTLE_TIME,
   GESTURE_THROTTLE_TIME,
+  PINCH_MAX_DELTA_PX,
+  PINCH_ZOOM_PER_PX,
   TICK_END_SLACK,
   WHEEL_LINE_PX,
   WHEEL_PAGE_PX,
@@ -57,6 +59,13 @@ export class ZoomService implements OnDestroy {
 
   private wheelHandler: ((e: WheelEvent) => void) | null = null;
 
+  /**
+   * Whether the Ctrl key is physically held. A trackpad pinch sets the wheel
+   * event's ctrlKey without pressing it.
+   */
+  private ctrlKeyDown = false;
+  private keyTarget: Window | null = null;
+
   initSettings(
     container: HTMLElement,
     isWheelZoom: boolean,
@@ -79,6 +88,12 @@ export class ZoomService implements OnDestroy {
       passive: false,
     });
     container.addEventListener('touchend', this.onTouchEnd);
+
+    this.keyTarget = container.ownerDocument.defaultView;
+    // Capture, so a host that stops key events from propagating can't hide them.
+    this.keyTarget?.addEventListener('keydown', this.onKey, true);
+    this.keyTarget?.addEventListener('keyup', this.onKey, true);
+    this.keyTarget?.addEventListener('blur', this.onBlur);
   }
 
   limitZoom(): void {
@@ -102,10 +117,25 @@ export class ZoomService implements OnDestroy {
   }
 
   private zoomAtCursor(event: WheelEvent): void {
+    // Read deltaMode before the deltas: Firefox reports them in px instead of
+    // lines to a page that reads them first
+    // (https://bugzilla.mozilla.org/show_bug.cgi?id=1392460).
+    const deltaMode = event.deltaMode;
+
+    if (this.isTrackpadPinch(event, deltaMode)) {
+      this.zoomBy(Math.exp(-event.deltaY * PINCH_ZOOM_PER_PX), {
+        fromX: event.clientX,
+        fromY: event.clientY,
+        toX: event.clientX,
+        toY: event.clientY,
+      });
+      return;
+    }
+
     const unit =
-      event.deltaMode === WheelEvent.DOM_DELTA_LINE
+      deltaMode === WheelEvent.DOM_DELTA_LINE
         ? WHEEL_LINE_PX
-        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+        : deltaMode === WheelEvent.DOM_DELTA_PAGE
           ? WHEEL_PAGE_PX
           : 1;
     const factor = Math.exp(-event.deltaY * unit * WHEEL_ZOOM_PER_PX);
@@ -117,6 +147,26 @@ export class ZoomService implements OnDestroy {
       toY: event.clientY,
     });
   }
+
+  /** The same test as the pdf.js viewer's, with a looser size limit. */
+  private isTrackpadPinch(event: WheelEvent, deltaMode: number): boolean {
+    return (
+      event.ctrlKey &&
+      !this.ctrlKeyDown &&
+      deltaMode === WheelEvent.DOM_DELTA_PIXEL &&
+      event.deltaX === 0 &&
+      event.deltaZ === 0 &&
+      Math.abs(event.deltaY) <= PINCH_MAX_DELTA_PX
+    );
+  }
+
+  private onKey = (event: KeyboardEvent): void => {
+    this.ctrlKeyDown = event.ctrlKey;
+  };
+
+  private onBlur = (): void => {
+    this.ctrlKeyDown = false;
+  };
 
   private zoomBy(factor: number, anchor: ZoomAnchor): void {
     const zoom = this.clampZoom(this._zoom * factor);
@@ -283,10 +333,20 @@ export class ZoomService implements OnDestroy {
     container.removeEventListener('touchstart', this.onTouchStart);
     container.removeEventListener('touchmove', this.onTouchMove);
     container.removeEventListener('touchend', this.onTouchEnd);
+    this.removeKeyListeners();
+  }
+
+  private removeKeyListeners(): void {
+    this.keyTarget?.removeEventListener('keydown', this.onKey, true);
+    this.keyTarget?.removeEventListener('keyup', this.onKey, true);
+    this.keyTarget?.removeEventListener('blur', this.onBlur);
+    this.keyTarget = null;
+    this.ctrlKeyDown = false;
   }
 
   ngOnDestroy(): void {
     this.clearGestureTimers();
+    this.removeKeyListeners();
     this.gesture$.complete();
     this.triggerUpdateSizeInternal$.complete();
   }

@@ -1,8 +1,9 @@
 Feature: Mouse wheel zoom
   Ctrl+wheel (or the plain wheel when isWheelCtrlZoom is false) zooms by 10%
-  per 100 px of wheel delta, within minZoom and maxZoom, keeping the document
-  point under the cursor in place. The pages rescale at once; zoomChange comes
-  every 150 ms while the wheel turns, and once more at the end.
+  per 100 px of wheel delta, and a trackpad pinch by e^(-deltaY / 100), within
+  minZoom and maxZoom, keeping the document point under the cursor in place.
+  The pages rescale at once; zoomChange comes every 150 ms while the wheel
+  turns, and once more at the end.
 
   Scenario: Ctrl+wheel zooms in and out by 10% per notch
     Given the viewer is loaded
@@ -24,11 +25,24 @@ Feature: Mouse wheel zoom
     When I wait 400 ms
     Then zoomChange has emitted 1 time
 
-  Scenario: A small, trackpad-like wheel delta zooms by less than a notch
+  Scenario: A small Ctrl+wheel delta zooms by less than a notch
     Given the viewer is loaded
     When I turn the Ctrl+wheel by -10 and wait for the re-layout
     Then the zoom is between 1.001 and 1.02
     And the scale is 1.00958
+
+  Scenario: A trackpad pinch zooms like the browser's own pinch
+    # Browsers send a pinch as Ctrl+wheel steps of a few px, without the Ctrl
+    # key down. Each zooms by e^(-deltaY / 100), not by the wheel's 10% per 100 px.
+    Given the viewer is loaded
+    When I pinch the trackpad by -2.5 8 times, 16 ms apart, and wait for the re-layout
+    # e^0.2; the same 20 px on the wheel would give 1.01924
+    Then the zoom is 1.22140
+    And the scale is 1.22140
+    When I pinch the trackpad by 2.5 8 times, 16 ms apart, and wait for the re-layout
+    Then the zoom is 1
+    When I zoom in with Ctrl+wheel 1 time and wait for the re-layout
+    Then the zoom is 1.1
 
   Scenario: The wheel without Ctrl scrolls instead of zooming
     Given the viewer is loaded
