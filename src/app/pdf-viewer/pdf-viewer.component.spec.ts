@@ -342,6 +342,21 @@ describe(PdfViewerComponent.name, () => {
       expect(zoomService.zoom).toBe(0.5);
     });
 
+    it('should not re-layout for a zoom it already has, like the [(zoom)] echo', () => {
+      const zoomService: ZoomService = (pdfViewer as any).zoomService;
+      update('zoom', 2);
+      const setter = vi.spyOn(zoomService, 'zoom', 'set');
+
+      update('zoom', 3);
+      expect(setter).toHaveBeenCalledTimes(1);
+
+      // a wheel or pinch gesture zoomed to 4 and the host binds it back
+      setter.mockClear();
+      (zoomService as any)._zoom = 4;
+      update('zoom', 4);
+      expect(setter).not.toHaveBeenCalled();
+    });
+
     it('should ignore a rotation that is not a multiple of 90 degrees', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       try {
@@ -489,6 +504,153 @@ describe(PdfViewerComponent.name, () => {
       const viewer = fixture.componentInstance.viewer() as any;
       expect(viewer.isInitialized).toBe(true);
       expect(zone.runs).toBeGreaterThan(runsBefore);
+    });
+  });
+
+  describe('gesture zoom', () => {
+    let zoomService: ZoomService;
+    let container: HTMLElement;
+    let pageDiv: HTMLElement;
+    let fake: {
+      currentScale: number;
+      currentPageNumber: number;
+      pdfDocument: object;
+      updateScale: ReturnType<typeof vi.fn>;
+      refresh: ReturnType<typeof vi.fn>;
+      setDocument: ReturnType<typeof vi.fn>;
+      getPageView: (i: number) => unknown;
+    };
+    let emitted: number[];
+
+    /** Scales the page element like pdf.js, without moving its top-left corner. */
+    function layout(scale: number): void {
+      pageDiv.style.width = `${400 * scale}px`;
+      pageDiv.style.height = `${500 * scale}px`;
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      pdfViewerFixture.nativeElement.style.cssText =
+        'display: block; width: 300px; height: 300px';
+      document.body.appendChild(pdfViewerFixture.nativeElement);
+      pdfViewerFixture.detectChanges();
+
+      // keep the visibility check from replacing the fake pdfViewer
+      (pdfViewer as any).isInitialized = true;
+      zoomService = (pdfViewer as any).zoomService;
+      container = (pdfViewer as any).pdfViewerContainer.nativeElement;
+      pageDiv = container.querySelector('.pdfViewer') as HTMLElement;
+      pageDiv.innerHTML = '<div class="page"></div>';
+      pageDiv = pageDiv.firstElementChild as HTMLElement;
+      layout(1);
+
+      const pdfPage = {
+        rotate: 0,
+        getViewport: ({ scale }: { scale: number }) => ({
+          width: 300 * scale,
+          height: 400 * scale,
+        }),
+      };
+      fake = {
+        currentScale: 1,
+        currentPageNumber: 1,
+        pdfDocument: {},
+        updateScale: vi.fn(({ scaleFactor }: { scaleFactor: number }) => {
+          fake.currentScale =
+            Math.round(fake.currentScale * scaleFactor * 100) / 100;
+          layout(fake.currentScale);
+        }),
+        refresh: vi.fn(),
+        setDocument: vi.fn(),
+        getPageView: () => ({ pdfPage, div: pageDiv }),
+      };
+      (pdfViewer as any).pdfViewer = fake;
+      setPdf(1);
+
+      emitted = [];
+      pdfViewer.zoomChange.subscribe((z) => emitted.push(z));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      pdfViewerFixture.nativeElement.remove();
+    });
+
+    function wheel(deltaY: number, clientX: number, clientY: number): void {
+      container.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY,
+          clientX,
+          clientY,
+          ctrlKey: true,
+          cancelable: true,
+        })
+      );
+    }
+
+    function pointUnder(clientX: number, clientY: number) {
+      const rect = pageDiv.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) / rect.width,
+        y: (clientY - rect.top) / rect.height,
+      };
+    }
+
+    it('should rescale at once, keep the point under the cursor and commit the exact scale', () => {
+      const { left, top } = container.getBoundingClientRect();
+      const [x, y] = [left + 100, top + 120];
+      const before = pointUnder(x, y);
+
+      wheel(-100, x, y);
+
+      expect(fake.updateScale).toHaveBeenCalledTimes(1);
+      expect(fake.currentScale).toBe(1.1);
+      expect(pointUnder(x, y).x).toBeCloseTo(before.x, 2);
+      expect(pointUnder(x, y).y).toBeCloseTo(before.y, 2);
+      expect(emitted).toEqual([]);
+
+      wheel(-30, x, y);
+      vi.advanceTimersByTime(150);
+
+      // updateScale rounds to 0.01, the commit sets the exact scale
+      expect(fake.currentScale).toBe(zoomService.zoom);
+      expect(zoomService.zoom).not.toBeCloseTo(1.13, 3);
+      expect(zoomService.zoom).toBeCloseTo(1.1 ** 1.3, 10);
+      expect(pointUnder(x, y).x).toBeCloseTo(before.x, 2);
+      expect(pointUnder(x, y).y).toBeCloseTo(before.y, 2);
+      expect(emitted).toEqual([zoomService.zoom]);
+      expect(fake.refresh).not.toHaveBeenCalled();
+    });
+
+    it('should re-render and report the zoom while the gesture goes on', () => {
+      const { left, top } = container.getBoundingClientRect();
+
+      for (let t = 0; t < 300; t += 20) {
+        wheel(-5, left + 50, top + 50);
+        vi.advanceTimersByTime(20);
+      }
+      expect(fake.refresh).toHaveBeenCalledTimes(1);
+      expect(emitted).toHaveLength(1);
+
+      vi.advanceTimersByTime(300);
+      expect(emitted.length).toBeGreaterThan(1);
+      expect(emitted[emitted.length - 1]).toBe(zoomService.zoom);
+    });
+
+    it('should ignore the echo of a zoomChange that arrives mid-gesture', () => {
+      const { left, top } = container.getBoundingClientRect();
+      wheel(-100, left + 50, top + 50);
+      vi.advanceTimersByTime(140);
+      wheel(-100, left + 50, top + 50);
+      vi.advanceTimersByTime(20);
+      expect(emitted).toHaveLength(1);
+      wheel(-100, left + 50, top + 50);
+
+      const current = zoomService.zoom;
+      setInput('zoom', emitted[0]);
+      pdfViewerFixture.detectChanges();
+
+      expect(zoomService.zoom).toBe(current);
     });
   });
 });

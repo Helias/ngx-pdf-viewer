@@ -1,8 +1,8 @@
 @touch
 Feature: Touch pinch-to-zoom
   Two-finger pinches, sent as real touch events, zoom by the ratio of the
-  finger distances, debounced, within minZoom and maxZoom, around the
-  viewport centre. One finger only scrolls.
+  finger distances, within minZoom and maxZoom, keeping the document point
+  between the fingers in place. One finger only scrolls.
 
   Scenario: Spreading two fingers zooms in by the distance ratio
     Given the viewer is loaded
@@ -10,8 +10,9 @@ Feature: Touch pinch-to-zoom
     When I pinch from 100 to 200 px apart and wait for the re-layout
     Then the zoom is about 2
     And the scale is about 2
-    # eight touchmoves, but debounced: only the final value was applied
-    And every zoomChange is about 2
+    # eight touchmoves, throttled: at most one zoomChange per 150 ms, plus the final one
+    And zoomChange has emitted at most 3 times
+    And the last zoomChange is the zoom
     And the host's zoom is about 2
 
   Scenario: Pinching two fingers together zooms out
@@ -29,15 +30,16 @@ Feature: Touch pinch-to-zoom
     When I pinch from 400 to 50 px apart and wait for the re-layout
     Then the scale is 0.75
 
-  Scenario: Pinch zoom keeps the viewport centred
+  Scenario: Pinch zoom keeps the document point between the fingers in place
     Given the viewer is loaded with:
       | zoom | 1.5 |
     And I scroll the viewer to 200, 1500
     And the viewer settles
-    And I note the viewport centre
+    # the pinch is centred on the 800x600 viewer
+    And I note the document point at 400, 300
     When I pinch from 100 to 150 px apart and wait for the re-layout
     Then the scale is about 2.25
-    And the viewport centre is where it was
+    And the noted document point has not moved
     And the viewport is scrolled below 1500 px
 
   Scenario: A one-finger drag does not zoom

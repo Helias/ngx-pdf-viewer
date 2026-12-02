@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { ZoomService } from './zoom.service';
+import {
+  GESTURE_SETTLE_TIME,
+  GESTURE_THROTTLE_TIME,
+  ZoomGestureEvent,
+  ZoomService,
+} from './zoom.service';
 
 describe(ZoomService.name, () => {
   let service: ZoomService;
@@ -58,17 +63,129 @@ describe(ZoomService.name, () => {
   });
 
   describe('zoomAtCursor', () => {
-    it('should zoom in and out based on wheel event', () => {
-      const wheelEvent = new WheelEvent('wheel', { deltaY: -100 });
-      service.zoom = 1;
+    function wheel(init: WheelEventInit): void {
+      service['zoomAtCursor'](new WheelEvent('wheel', init));
+    }
 
-      service['zoomAtCursor'](wheelEvent);
+    it('should zoom by 10% per 100 px and back by the same amount', () => {
+      wheel({ deltaY: -100 });
+      expect(service.zoom).toBeCloseTo(1.1, 10);
+
+      wheel({ deltaY: 100 });
+      expect(service.zoom).toBeCloseTo(1, 10);
+    });
+
+    it('should zoom by less for small trackpad-like deltas', () => {
+      wheel({ deltaY: -4.5 });
+
       expect(service.zoom).toBeGreaterThan(1);
+      expect(service.zoom).toBeLessThan(1.01);
+    });
 
-      wheelEvent.initEvent('wheel', true, true);
-      Object.defineProperty(wheelEvent, 'deltaY', { value: 100 });
-      service['zoomAtCursor'](wheelEvent);
-      expect(service.zoom).toBeLessThan(1);
+    it('should treat 3 lines like 100 px', () => {
+      wheel({ deltaY: -3, deltaMode: WheelEvent.DOM_DELTA_LINE });
+
+      expect(service.zoom).toBeCloseTo(1.1, 10);
+    });
+
+    it('should stay within minZoom and maxZoom', () => {
+      service.minZoom = 0.9;
+      service.maxZoom = 1.2;
+
+      wheel({ deltaY: -1000 });
+      expect(service.zoom).toBe(1.2);
+
+      wheel({ deltaY: 1000 });
+      expect(service.zoom).toBe(0.9);
+    });
+
+    it('should not trigger the debounced re-layout', () => {
+      vi.useFakeTimers();
+      try {
+        const relayouts = vi.fn();
+        const sub = service.triggerUpdateSize$.subscribe(relayouts);
+        vi.advanceTimersByTime(1000);
+        relayouts.mockClear();
+
+        wheel({ deltaY: -100 });
+        vi.advanceTimersByTime(1000);
+
+        expect(relayouts).not.toHaveBeenCalled();
+        sub.unsubscribe();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('gesture$', () => {
+    let events: ZoomGestureEvent[];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      events = [];
+      service.gesture$.subscribe((e) => events.push(e));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function wheel(deltaY: number): void {
+      service['zoomAtCursor'](
+        new WheelEvent('wheel', { deltaY, clientX: 30, clientY: 40 })
+      );
+    }
+
+    it('should report each step at once, anchored at the cursor', () => {
+      wheel(-100);
+
+      expect(events).toEqual([
+        {
+          type: 'step',
+          anchor: { fromX: 30, fromY: 40, toX: 30, toY: 40 },
+        },
+      ]);
+      expect(service.isGesturing).toBe(true);
+    });
+
+    it('should end a single step without a tick', () => {
+      wheel(-100);
+      vi.advanceTimersByTime(GESTURE_SETTLE_TIME);
+
+      expect(events.map((e) => e.type)).toEqual(['step', 'end']);
+      expect(service.isGesturing).toBe(false);
+    });
+
+    it('should tick at most once per throttle interval, then end', () => {
+      expect(GESTURE_THROTTLE_TIME).toBe(150);
+
+      for (let t = 0; t < 400; t += 20) {
+        wheel(-10);
+        vi.advanceTimersByTime(20);
+      }
+      vi.advanceTimersByTime(GESTURE_SETTLE_TIME);
+
+      // steps from 0 to 380 ms: ticks at 150, 310 (first step after 150) and 470
+      const types = events.map((e) => e.type).filter((t) => t !== 'step');
+      expect(types).toEqual(['tick', 'tick', 'tick', 'end']);
+    });
+
+    it('should not start a gesture at a zoom limit', () => {
+      service.maxZoom = 1;
+
+      wheel(-100);
+      vi.advanceTimersByTime(1000);
+
+      expect(events).toEqual([]);
+    });
+
+    it('should stop its timers when destroyed', () => {
+      wheel(-100);
+      service.ngOnDestroy();
+      vi.advanceTimersByTime(1000);
+
+      expect(events.map((e) => e.type)).toEqual(['step']);
     });
   });
 
@@ -147,14 +264,17 @@ describe(ZoomService.name, () => {
 
       expect(service['isPinching']).toBe(true);
       expect(service['lastDistance']).toBe(100);
+      expect(service['lastMidpoint']).toEqual({ x: 50, y: 0 });
     });
   });
 
   describe('onTouchMove', () => {
-    it('should adjust zoom based on pinch gesture', () => {
+    it('should zoom by the distance ratio, anchored at the moving midpoint', () => {
+      const events: ZoomGestureEvent[] = [];
+      service.gesture$.subscribe((e) => events.push(e));
       service['isPinching'] = true;
       service['lastDistance'] = 100;
-      service.zoom = 1;
+      service['lastMidpoint'] = { x: 50, y: 0 };
       const touch1 = new Touch({
         identifier: 0,
         target: container,
@@ -173,8 +293,12 @@ describe(ZoomService.name, () => {
 
       service['onTouchMove'](touchEvent);
 
-      expect(service.zoom).toBeGreaterThan(1);
+      expect(service.zoom).toBe(2);
       expect(service['lastDistance']).toBe(200);
+      expect(events[0]).toEqual({
+        type: 'step',
+        anchor: { fromX: 50, fromY: 0, toX: 100, toY: 0 },
+      });
     });
   });
 
@@ -189,6 +313,17 @@ describe(ZoomService.name, () => {
 
       expect(service['isPinching']).toBe(false);
       expect(service['lastDistance']).toBe(0);
+    });
+
+    it('should end the pinch gesture at once', () => {
+      const events: ZoomGestureEvent[] = [];
+      service.gesture$.subscribe((e) => events.push(e));
+      service['isPinching'] = true;
+      service['zoomBy'](2, { fromX: 0, fromY: 0, toX: 0, toY: 0 });
+
+      service['onTouchEnd'](new TouchEvent('touchend', { touches: [] }));
+
+      expect(events.map((e) => e.type)).toEqual(['step', 'end']);
     });
   });
 
