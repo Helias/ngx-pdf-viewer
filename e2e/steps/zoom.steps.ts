@@ -72,6 +72,13 @@ When(
   },
 );
 
+When(
+  'I pinch the trackpad by {float} {int} times, {int} ms apart, and wait for the re-layout',
+  async ({ harness }, deltaY: number, times: number, gapMs: number) => {
+    await harness.relayout(() => harness.ctrlWheelInPage(deltaY, times, gapMs, { pinch: true }));
+  },
+);
+
 When('I note the document point at {int}, {int}', async ({ harness, world }, x: number, y: number) => {
   const at = await harness.containerPoint(x, y);
   world.point = { at, point: await harness.pagePointAt(at) };

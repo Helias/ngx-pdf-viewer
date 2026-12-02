@@ -75,7 +75,7 @@ describe(ZoomService.name, () => {
       expect(service.zoom).toBeCloseTo(1, 10);
     });
 
-    it('should zoom by less for small trackpad-like deltas', () => {
+    it('should zoom by less for small deltas without Ctrl', () => {
       wheel({ deltaY: -4.5 });
 
       expect(service.zoom).toBeGreaterThan(1);
@@ -115,6 +115,128 @@ describe(ZoomService.name, () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  describe('trackpad pinch', () => {
+    afterEach(() => {
+      service.removeListeners(container);
+    });
+
+    function ctrlWheel(init: WheelEventInit): void {
+      container.dispatchEvent(
+        new WheelEvent('wheel', { ctrlKey: true, cancelable: true, ...init })
+      );
+    }
+
+    function key(type: 'keydown' | 'keyup', ctrlKey: boolean): void {
+      window.dispatchEvent(
+        new KeyboardEvent(type, { key: 'Control', ctrlKey })
+      );
+    }
+
+    beforeEach(() => {
+      service.initSettings(container, true, true);
+    });
+
+    it('should zoom a pinch step by e^(-deltaY / 100), and back', () => {
+      ctrlWheel({ deltaY: -10 });
+      expect(service.zoom).toBeCloseTo(Math.exp(0.1), 10);
+
+      ctrlWheel({ deltaY: 10 });
+      expect(service.zoom).toBeCloseTo(1, 10);
+    });
+
+    it('should follow fractional pinch deltas', () => {
+      for (let i = 0; i < 10; i++) {
+        ctrlWheel({ deltaY: -0.75 });
+      }
+
+      expect(service.zoom).toBeCloseTo(Math.exp(0.075), 10);
+    });
+
+    it('should zoom a pinch about 10 times as fast as the mouse wheel', () => {
+      ctrlWheel({ deltaY: -4 });
+      const pinch = Math.log(service.zoom);
+      service.zoom = 1;
+
+      key('keydown', true);
+      ctrlWheel({ deltaY: -4 });
+
+      expect(pinch / Math.log(service.zoom)).toBeCloseTo(1 / Math.log(1.1), 5);
+    });
+
+    it('should keep a mouse notch at 10% while Ctrl is held', () => {
+      key('keydown', true);
+      ctrlWheel({ deltaY: -100 });
+      expect(service.zoom).toBeCloseTo(1.1, 10);
+
+      ctrlWheel({ deltaY: 100 });
+      expect(service.zoom).toBeCloseTo(1, 10);
+    });
+
+    it('should keep a mouse notch at 10% when Ctrl was pressed outside the page', () => {
+      ctrlWheel({ deltaY: -100 });
+
+      expect(service.zoom).toBeCloseTo(1.1, 10);
+    });
+
+    it('should treat small deltas as the mouse wheel while Ctrl is held', () => {
+      key('keydown', true);
+      ctrlWheel({ deltaY: -4 });
+
+      expect(service.zoom).toBeCloseTo(Math.pow(1.1, 0.04), 10);
+    });
+
+    it('should treat small deltas as a pinch again after Ctrl is released', () => {
+      key('keydown', true);
+      key('keyup', false);
+      ctrlWheel({ deltaY: -4 });
+
+      expect(service.zoom).toBeCloseTo(Math.exp(0.04), 10);
+    });
+
+    it('should forget a held Ctrl when the window loses focus', () => {
+      key('keydown', true);
+      window.dispatchEvent(new Event('blur'));
+      ctrlWheel({ deltaY: -4 });
+
+      expect(service.zoom).toBeCloseTo(Math.exp(0.04), 10);
+    });
+
+    it('should not treat line or sideways deltas as a pinch', () => {
+      ctrlWheel({ deltaY: -3, deltaMode: WheelEvent.DOM_DELTA_LINE });
+      expect(service.zoom).toBeCloseTo(1.1, 10);
+
+      service.zoom = 1;
+      ctrlWheel({ deltaY: -4, deltaX: 1 });
+      expect(service.zoom).toBeCloseTo(Math.pow(1.1, 0.04), 10);
+    });
+
+    it('should stay within minZoom and maxZoom', () => {
+      service.minZoom = 0.9;
+      service.maxZoom = 1.2;
+
+      for (let i = 0; i < 20; i++) {
+        ctrlWheel({ deltaY: -20 });
+      }
+      expect(service.zoom).toBe(1.2);
+
+      for (let i = 0; i < 40; i++) {
+        ctrlWheel({ deltaY: 20 });
+      }
+      expect(service.zoom).toBe(0.9);
+    });
+
+    it('should stop listening to keys once the listeners are removed', () => {
+      const spy = vi.spyOn(window, 'removeEventListener');
+
+      service.removeListeners(container);
+
+      expect(spy).toHaveBeenCalledWith('keydown', expect.any(Function), true);
+      expect(spy).toHaveBeenCalledWith('keyup', expect.any(Function), true);
+      expect(spy).toHaveBeenCalledWith('blur', expect.any(Function));
+      spy.mockRestore();
     });
   });
 
