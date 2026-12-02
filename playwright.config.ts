@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 
+import { DEMO_PORT, DEMO_URL, HARNESS_PORT, HARNESS_URL } from './e2e/paths';
+
 const isCI = !!process.env['CI'];
 
 const testDir = defineBddConfig({
@@ -26,14 +28,14 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: 'npx ng serve e2e-harness --port 4300',
-      url: 'http://localhost:4300',
+      command: `npx ng serve e2e-harness --port ${HARNESS_PORT}`,
+      url: HARNESS_URL,
       reuseExistingServer: !isCI,
       timeout: 180_000,
     },
     {
-      command: 'npx ng serve --port 4200',
-      url: 'http://localhost:4200',
+      command: `npx ng serve --port ${DEMO_PORT}`,
+      url: DEMO_URL,
       reuseExistingServer: !isCI,
       timeout: 180_000,
     },

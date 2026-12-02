@@ -34,9 +34,11 @@ npm run e2e
 ```
 Unit tests (`src/**/*.spec.ts`) run with [Vitest](https://vitest.dev/) through Angular's `@angular/build:unit-test` builder, in headless Chromium via Playwright. `npm run test:w` keeps them running in watch mode.
 
-The e2e suite uses [playwright-bdd](https://github.com/vitalets/playwright-bdd). Scenarios are written in Gherkin in `e2e/features/*.feature` and their steps are defined in `e2e/steps/` (shared fixtures and helpers are in `e2e/steps/fixtures.ts`). `npm run e2e` first runs `bddgen`, which turns the feature files into Playwright tests in `.features-gen/` (not committed), then runs them with `playwright test`. To run some scenarios only, generate and then filter, for example `npx bddgen && npx playwright test -g "pinch"`.
+The e2e suite uses [playwright-bdd](https://github.com/vitalets/playwright-bdd). Scenarios are written in Gherkin in `e2e/features/*.feature` and their steps are defined in `e2e/steps/` (shared fixtures are in `e2e/steps/fixtures.ts`). Steps write no selectors: they go through the page objects in `e2e/pages/`, which find the demo and harness elements by the `data-testid` values in `e2e/test-ids.ts`, and the DOM that pdf.js generates through `PdfViewerElement`. `npm run e2e` first runs `bddgen`, which turns the feature files into Playwright tests in `.features-gen/` (not committed), then runs them with `playwright test`. To run some scenarios only, generate and then filter, for example `npx bddgen && npx playwright test -g "pinch"`.
 
 The scenarios drive the viewer through a test-only page in `e2e/harness/` and the demo app, using the PDFs in `e2e/fixtures/` (regenerate them with `npm run e2e:fixtures`). Tag a scenario `@fail` to mark it as an expected failure (a known bug), and `@touch` to run it in a touch-enabled browser context.
+
+The suite serves the harness on port 4300 and the demo on 4200, and reuses a server already running there outside CI. If another app holds one of those ports, pick free ones with `HARNESS_PORT` and `DEMO_PORT`, for example `DEMO_PORT=4250 HARNESS_PORT=4350 npm run e2e`.
 
 7. Create pull request
 
