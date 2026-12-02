@@ -35,12 +35,12 @@ import {
 import { DocumentInitParameters } from 'pdfjs-dist/types/src/display/api';
 import { PanService } from './services/pan.service';
 import {
-  GESTURE_SETTLE_TIME,
-  GESTURE_THROTTLE_TIME,
+  GESTURE_DRAWING_DELAY,
+  PagePoint,
   ZoomAnchor,
   ZoomGestureEvent,
-  ZoomService,
-} from './services/zoom.service';
+} from './services/zoom.model';
+import { ZoomService } from './services/zoom.service';
 import type {
   PDFDocumentLoadingTask,
   PDFDocumentProxy,
@@ -66,20 +66,6 @@ if (typeof Promise.withResolvers === 'undefined' && window) {
 }
 
 const toBoolean = (value: boolean): boolean => Boolean(value);
-
-/**
- * pdf.js shows a gesture step as a CSS transform and re-renders this long
- * after the last step. The gesture's own tick and end re-render sooner, so
- * this only matters if they never come.
- */
-const GESTURE_DRAWING_DELAY = 4 * Math.max(GESTURE_THROTTLE_TIME, GESTURE_SETTLE_TIME);
-
-/** A content point, as a fraction of the page element it is on. */
-interface PagePoint {
-  page: HTMLElement;
-  x: number;
-  y: number;
-}
 
 export const enum RenderTextMode {
   DISABLED,

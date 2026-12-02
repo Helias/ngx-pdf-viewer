@@ -2,39 +2,17 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
-const ZOOM_DEBOUNCE_TIME = 150;
-/** How often a running gesture reports its zoom and starts a new render. */
-export const GESTURE_THROTTLE_TIME = 150;
-/** A gesture ends after this long without a wheel or pinch step. */
-export const GESTURE_SETTLE_TIME = 150;
-const TICK_END_SLACK = 20;
-/** 100 px of wheel delta zoom by 10%, as one notch of a mouse wheel in Chrome does. */
-const WHEEL_ZOOM_PER_PX = Math.log(1.1) / 100;
-/** Firefox reports a mouse wheel notch as 3 lines; make that one 100 px notch too. */
-const WHEEL_LINE_PX = 100 / 3;
-const WHEEL_PAGE_PX = 800;
-
-/**
- * Client coordinates of the content point under the cursor or pinch midpoint
- * before a step (`from`), and where that point has to be after it (`to`).
- * They differ when the pinching fingers also move.
- */
-export interface ZoomAnchor {
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-}
-
-/**
- * - `step`: the zoom changed; show it right away.
- * - `tick`: the gesture is still going; re-render and report the zoom.
- * - `end`: the gesture is over; apply the exact zoom and report it.
- */
-export type ZoomGestureEvent =
-  | { type: 'step'; anchor: ZoomAnchor }
-  | { type: 'tick' }
-  | { type: 'end' };
+import {
+  GESTURE_SETTLE_TIME,
+  GESTURE_THROTTLE_TIME,
+  TICK_END_SLACK,
+  WHEEL_LINE_PX,
+  WHEEL_PAGE_PX,
+  WHEEL_ZOOM_PER_PX,
+  ZOOM_DEBOUNCE_TIME,
+  ZoomAnchor,
+  ZoomGestureEvent,
+} from './zoom.model';
 
 @Injectable()
 export class ZoomService implements OnDestroy {

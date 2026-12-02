@@ -3,8 +3,8 @@ import {
   GESTURE_SETTLE_TIME,
   GESTURE_THROTTLE_TIME,
   ZoomGestureEvent,
-  ZoomService,
-} from './zoom.service';
+} from './zoom.model';
+import { ZoomService } from './zoom.service';
 
 describe(ZoomService.name, () => {
   let service: ZoomService;

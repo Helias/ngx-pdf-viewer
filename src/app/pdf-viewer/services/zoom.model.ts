@@ -1,0 +1,48 @@
+export const ZOOM_DEBOUNCE_TIME = 150;
+/** How often a running gesture reports its zoom and starts a new render. */
+export const GESTURE_THROTTLE_TIME = 150;
+/** A gesture ends after this long without a wheel or pinch step. */
+export const GESTURE_SETTLE_TIME = 150;
+/** A tick this close to the gesture's end ends it instead. */
+export const TICK_END_SLACK = 20;
+/** 100 px of wheel delta zoom by 10%, as one notch of a mouse wheel in Chrome does. */
+export const WHEEL_ZOOM_PER_PX = Math.log(1.1) / 100;
+/** Firefox reports a mouse wheel notch as 3 lines; make that one 100 px notch too. */
+export const WHEEL_LINE_PX = 100 / 3;
+export const WHEEL_PAGE_PX = 800;
+
+/**
+ * Client coordinates of the content point under the cursor or pinch midpoint
+ * before a step (`from`), and where that point has to be after it (`to`).
+ * They differ when the pinching fingers also move.
+ */
+export interface ZoomAnchor {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+}
+
+/**
+ * - `step`: the zoom changed; show it right away.
+ * - `tick`: the gesture is still going; re-render and report the zoom.
+ * - `end`: the gesture is over; apply the exact zoom and report it.
+ */
+export type ZoomGestureEvent =
+  | { type: 'step'; anchor: ZoomAnchor }
+  | { type: 'tick' }
+  | { type: 'end' };
+
+/**
+ * pdf.js shows a gesture step as a CSS transform and re-renders this long
+ * after the last step. The gesture's own tick and end re-render sooner, so
+ * this only matters if they never come.
+ */
+export const GESTURE_DRAWING_DELAY = 4 * Math.max(GESTURE_THROTTLE_TIME, GESTURE_SETTLE_TIME);
+
+/** A content point, as a fraction of the page element it is on. */
+export interface PagePoint {
+  page: HTMLElement;
+  x: number;
+  y: number;
+}
