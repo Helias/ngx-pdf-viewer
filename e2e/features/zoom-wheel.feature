@@ -1,8 +1,10 @@
 Feature: Mouse wheel zoom
   Ctrl+wheel (or the plain wheel when isWheelCtrlZoom is false) zooms by 10%
-  per step, debounced, within minZoom and maxZoom, keeping the viewport centred.
+  per 100 px of wheel delta, within minZoom and maxZoom, keeping the document
+  point under the cursor in place. The pages rescale at once; zoomChange comes
+  every 150 ms while the wheel turns, and once more at the end.
 
-  Scenario: Ctrl+wheel zooms in and out by 10% per step
+  Scenario: Ctrl+wheel zooms in and out by 10% per notch
     Given the viewer is loaded
     When I zoom in with Ctrl+wheel 1 time and wait for the re-layout
     Then the zoom is 1.1
@@ -10,8 +12,23 @@ Feature: Mouse wheel zoom
     # [(zoom)] is two-way: the host sees the new value
     And the host's zoom is 1.1
     When I zoom out with Ctrl+wheel 1 time and wait for the re-layout
-    Then the zoom is 0.99
-    And the scale is 0.99
+    Then the zoom is 1
+    And the scale is 1
+
+  Scenario: The pages rescale before the wheel gesture ends
+    Given the viewer is loaded
+    And the recorded events are cleared
+    When I zoom in with Ctrl+wheel 1 time
+    Then the first page is already about 1.1 times the natural page width
+    And zoomChange has not been emitted
+    When I wait 400 ms
+    Then zoomChange has emitted 1 time
+
+  Scenario: A small, trackpad-like wheel delta zooms by less than a notch
+    Given the viewer is loaded
+    When I turn the Ctrl+wheel by -10 and wait for the re-layout
+    Then the zoom is between 1.001 and 1.02
+    And the scale is 1.00958
 
   Scenario: The wheel without Ctrl scrolls instead of zooming
     Given the viewer is loaded
@@ -47,15 +64,33 @@ Feature: Mouse wheel zoom
     When I zoom out with Ctrl+wheel 10 times and wait for the re-layout
     Then the scale is 0.8
 
-  Scenario: A burst of wheel steps is debounced into one re-layout
+  Scenario: A burst of wheel steps ends with the exact zoom
     Given the viewer is loaded
     And the recorded events are cleared
     When I zoom in with Ctrl+wheel 5 times and wait for the re-layout
-    # no intermediate value (1.1, 1.21, ...) was ever applied
-    Then every zoomChange is 1.61051
-    And the first zoomChange came at least 150 ms after the first wheel step
+    Then the last zoomChange is 1.61051
     And the first zoomChange came at most 1000 ms after the last wheel step
     And the scale is 1.61051
+
+  Scenario: A long wheel gesture reports its zoom while it runs
+    Given the viewer is loaded
+    And the recorded events are cleared
+    When I turn the Ctrl+wheel by -20 20 times, 40 ms apart, and wait for the re-layout
+    Then a zoomChange came before the last wheel step
+    And zoomChange has emitted at least 3 times
+    # throttled to one every 150 ms, not one per wheel step
+    And zoomChange has emitted at most 10 times
+    And the zoomChange values grow
+    And the last zoomChange is the zoom
+    And the zoom is 1.46410
+
+  Scenario: The [(zoom)] echo of a wheel zoom causes no second re-layout
+    Given the viewer is loaded
+    And the recorded events are cleared
+    When I zoom in with Ctrl+wheel 1 time and wait for the re-layout
+    And I wait 400 ms
+    Then zoomChange has emitted 1 time
+    And the host's zoom is 1.1
 
   Scenario: Wheel steps further apart than the debounce re-layout each time
     Given the viewer is loaded
@@ -64,21 +99,21 @@ Feature: Mouse wheel zoom
     And I zoom in with Ctrl+wheel 1 time and wait for the re-layout
     Then the distinct zoomChange values are "1.1, 1.21"
 
-  Scenario: isOptimizeZoom keeps the viewport centred on the same spot
+  Scenario: Wheel zoom keeps the document point under the cursor in place
     Given the viewer is loaded with:
       | zoom | 1.5 |
     And I scroll the viewer to 200, 1500
     And the viewer settles
-    And I note the viewport centre
+    And I note the document point at 200, 250
     And the current page is 2
-    When I zoom in with Ctrl+wheel 3 times and wait for the re-layout
+    When I zoom in with Ctrl+wheel 3 times at 200, 250 and wait for the re-layout
     Then the scale is 1.9965
-    And the viewport centre is where it was
+    And the noted document point has not moved
     # the viewport did not jump back to the top-left corner or to the page top
     And the viewport is scrolled right of 200 px
     And the viewport is scrolled below 1500 px
-    When I zoom out with Ctrl+wheel 2 times and wait for the re-layout
-    Then the viewport centre is where it was
+    When I zoom out with Ctrl+wheel 2 times at 200, 250 and wait for the re-layout
+    Then the noted document point has not moved
 
   Scenario: Zoom from the input also keeps the viewport centred
     Given the viewer is loaded with:

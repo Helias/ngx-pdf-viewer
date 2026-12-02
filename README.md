@@ -105,6 +105,8 @@ export class FeatureModule {}
 
 Users can zoom with a pinch gesture on touch screens and with the mouse wheel (holding `Ctrl` by default). `[(zoom)]` is two-way bound, so the current zoom level stays in sync with your component.
 
+Wheel and pinch zoom keep the point under the cursor, or between the fingers, where it is. The pages resize as soon as the gesture starts, stretched until they are rendered again at the new size. While the gesture goes on, `(zoomChange)` fires about every 150 ms and a new render starts, which finishes when the wheel or the fingers pause long enough. When the gesture ends, the pages are rendered at the final zoom and `(zoomChange)` fires once more. Each 100 px of wheel delta (one notch of a usual mouse wheel) zooms by 10%, so the small steps of a trackpad zoom by less.
+
 ```html
 <pdf-viewer [src]="pdfSrc" [(zoom)]="zoom" [minZoom]="0.5" [maxZoom]="5" [isWheelZoom]="true" [isWheelCtrlZoom]="true" [enablePan]="true" style="display: block; height: 100vh"></pdf-viewer>
 ```
@@ -123,7 +125,7 @@ export class AppComponent {
 | `[maxZoom]`         | `0`     | Highest zoom level. `0` means no limit.                                                 |
 | `[isWheelZoom]`     | `true`  | Zoom with the mouse wheel.                                                              |
 | `[isWheelCtrlZoom]` | `true`  | Require `Ctrl` for mouse-wheel zoom. With `false` the wheel zooms instead of scrolling. |
-| `[isOptimizeZoom]`  | `true`  | Keep the viewport position stable while zooming.                                        |
+| `[isOptimizeZoom]`  | `true`  | Keep the viewport centre in place when `[zoom]` changes.                                |
 | `[enablePan]`       | `false` | Click and drag to move around the document.                                             |
 
 Pinch-to-zoom is always active on touch screens.
@@ -416,7 +418,7 @@ Define a max value for the zoom.
 
 **Default**: `true`
 
-Improves the zooming experience by maintaining the user's viewport position. It calculates and adjusts the scroll position before and after the zoom to prevent unexpected jumps.
+Keeps the centre of the viewport in place when the zoom changes through `[zoom]`, instead of jumping to the top of the page. Wheel and pinch zoom always keep the point under the cursor or between the fingers in place, whatever this option says.
 
 > Note: This option is always enabled if `[isWheelZoom]` is set to `true`.
 

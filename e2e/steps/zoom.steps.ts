@@ -1,8 +1,14 @@
 import { Harness, PAGE_WIDTH_PX, Then, When, World, expect } from './fixtures';
 
-async function ctrlWheel(harness: Harness, world: World, deltaY: number, times: number) {
+async function ctrlWheel(
+  harness: Harness,
+  world: World,
+  deltaY: number,
+  times: number,
+  options: Parameters<Harness['ctrlWheel']>[2] = {},
+) {
   world.wheelStart = await harness.page.evaluate(() => performance.now());
-  await harness.ctrlWheel(deltaY, times);
+  await harness.ctrlWheel(deltaY, times, options);
   world.wheelEnd = await harness.page.evaluate(() => performance.now());
 }
 
@@ -39,6 +45,37 @@ When(
     await harness.relayout(() => ctrlWheel(harness, world, deltaY, times));
   },
 );
+
+When(
+  'I zoom {direction} with Ctrl+wheel {int} time(s) at {int}, {int} and wait for the re-layout',
+  async ({ harness, world }, deltaY: number, times: number, x: number, y: number) => {
+    const at = await harness.containerPoint(x, y);
+    await harness.relayout(() => ctrlWheel(harness, world, deltaY, times, { at }));
+  },
+);
+
+When(
+  'I turn the Ctrl+wheel by {float} and wait for the re-layout',
+  async ({ harness, world }, deltaY: number) => {
+    await harness.relayout(() => ctrlWheel(harness, world, deltaY, 1));
+  },
+);
+
+When(
+  'I turn the Ctrl+wheel by {float} {int} times, {int} ms apart, and wait for the re-layout',
+  async ({ harness, world }, deltaY: number, times: number, gapMs: number) => {
+    await harness.relayout(async () => {
+      world.wheelStart = await harness.page.evaluate(() => performance.now());
+      await harness.ctrlWheelInPage(deltaY, times, gapMs);
+      world.wheelEnd = await harness.page.evaluate(() => performance.now());
+    });
+  },
+);
+
+When('I note the document point at {int}, {int}', async ({ harness, world }, x: number, y: number) => {
+  const at = await harness.containerPoint(x, y);
+  world.point = { at, point: await harness.pagePointAt(at) };
+});
 
 When('I turn the mouse wheel by {int} over the viewer', async ({ harness }, deltaY: number) => {
   await wheel(harness, deltaY);
@@ -88,6 +125,12 @@ Then('the zoom is about {float}', async ({ harness }, zoom: number) => {
   expect((await harness.state()).zoom).toBeCloseTo(zoom, 2);
 });
 
+Then('the zoom is between {float} and {float}', async ({ harness }, low: number, high: number) => {
+  const { zoom } = await harness.state();
+  expect(zoom).toBeGreaterThan(low);
+  expect(zoom).toBeLessThan(high);
+});
+
 Then('the zoom is still exactly {float}', async ({ harness }, zoom: number) => {
   expect((await harness.state()).zoom).toBe(zoom);
 });
@@ -123,20 +166,64 @@ Then('zoomChange has emitted {float}', async ({ harness }, zoom: number) => {
   expect(await harness.zoomValues()).toContain(zoom);
 });
 
+Then(
+  'the first page is already about {float} times the natural page width',
+  async ({ harness }, factor: number) => {
+    expect((await harness.state()).pages[0].width).toBeCloseTo(PAGE_WIDTH_PX * factor, -1);
+  },
+);
+
+Then('zoomChange has not been emitted', async ({ harness }) => {
+  expect(await harness.zoomValues()).toEqual([]);
+});
+
+Then('zoomChange has emitted {int} time(s)', async ({ harness }, count: number) => {
+  expect(await harness.zoomValues()).toHaveLength(count);
+});
+
+Then('zoomChange has emitted at most {int} times', async ({ harness }, count: number) => {
+  expect((await harness.zoomValues()).length).toBeLessThanOrEqual(count);
+});
+
+Then('zoomChange has emitted at least {int} times', async ({ harness }, count: number) => {
+  expect((await harness.zoomValues()).length).toBeGreaterThanOrEqual(count);
+});
+
+Then('the zoomChange values grow', async ({ harness }) => {
+  const values = await harness.zoomValues();
+  values.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(values[i]));
+});
+
+Then('the last zoomChange is the zoom', async ({ harness }) => {
+  const values = await harness.zoomValues();
+  expect(values.at(-1)).toBe((await harness.state()).zoom);
+});
+
+Then('the last zoomChange is {float}', async ({ harness }, zoom: number) => {
+  expect((await harness.zoomValues()).at(-1)).toBeCloseTo(zoom, 5);
+});
+
+Then('the last zoomChange is about {float}', async ({ harness }, zoom: number) => {
+  expect((await harness.zoomValues()).at(-1)).toBeCloseTo(zoom, 2);
+});
+
+Then(
+  'a zoomChange came before the last wheel step',
+  async ({ harness, world }) => {
+    const [first] = await harness.events('zoomChange');
+    expect(first.t).toBeLessThan(world.wheelEnd!);
+  },
+);
+
+Then('the noted document point has not moved', async ({ harness, world }) => {
+  const { at, point } = world.point!;
+  const now = await harness.clientPointOf(point);
+  expect(Math.abs(now.x - at.x)).toBeLessThanOrEqual(3);
+  expect(Math.abs(now.y - at.y)).toBeLessThanOrEqual(3);
+});
+
 Then('zoomChange has only ever emitted {float}', async ({ harness }, zoom: number) => {
   expect(await harness.zoomValues()).toEqual([zoom]);
-});
-
-Then('every zoomChange is {float}', async ({ harness }, zoom: number) => {
-  const values = await harness.zoomValues();
-  expect(values.length).toBeGreaterThan(0);
-  for (const v of values) expect(v).toBeCloseTo(zoom, 5);
-});
-
-Then('every zoomChange is about {float}', async ({ harness }, zoom: number) => {
-  const values = await harness.zoomValues();
-  expect(values.length).toBeGreaterThan(0);
-  for (const v of values) expect(v).toBeCloseTo(zoom, 2);
 });
 
 Then('the distinct zoomChange values are {string}', async ({ harness }, list: string) => {
@@ -145,14 +232,6 @@ Then('the distinct zoomChange values are {string}', async ({ harness }, list: st
   expect(values).toHaveLength(expected.length);
   expected.forEach((v, i) => expect(values[i]).toBeCloseTo(v, 5));
 });
-
-Then(
-  'the first zoomChange came at least {int} ms after the first wheel step',
-  async ({ harness, world }, ms: number) => {
-    const [first] = await harness.events('zoomChange');
-    expect(first.t - world.wheelStart!).toBeGreaterThanOrEqual(ms);
-  },
-);
 
 Then(
   'the first zoomChange came at most {int} ms after the last wheel step',

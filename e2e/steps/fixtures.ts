@@ -56,6 +56,8 @@ async function routeExternal(context: BrowserContext): Promise<void> {
 export interface World {
   /** Viewport centre noted by "I note the viewport centre". */
   center?: { x: number; y: number };
+  /** Document point noted by "I note the document point at ...". */
+  point?: { at: { x: number; y: number }; point: PagePoint };
   /** Layout noted by "I note the layout". */
   layout?: ViewerState;
   /** performance.now() in the page right before and after the last Ctrl+wheel burst. */
@@ -112,6 +114,13 @@ export interface PageBox {
   width: number;
   height: number;
   offsetTop: number;
+}
+
+/** A document point: its page and where it lies on it, as fractions of the page box. */
+export interface PagePoint {
+  n: number;
+  x: number;
+  y: number;
 }
 
 export interface ViewerState {
@@ -285,14 +294,79 @@ export class Harness {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
 
-  async ctrlWheel(deltaY: number, times = 1): Promise<void> {
-    const { x, y } = await this.containerCenter();
+  /** Client coordinates of a point given relative to the container's top-left corner. */
+  async containerPoint(dx: number, dy: number): Promise<{ x: number; y: number }> {
+    const box = (await this.container().boundingBox())!;
+    return { x: box.x + dx, y: box.y + dy };
+  }
+
+  /** Ctrl+wheel steps at `at` (client coordinates; default the container centre). */
+  async ctrlWheel(
+    deltaY: number,
+    times = 1,
+    { at, gapMs = 0 }: { at?: { x: number; y: number }; gapMs?: number } = {},
+  ): Promise<void> {
+    const { x, y } = at ?? (await this.containerCenter());
     await this.page.mouse.move(x, y);
     await this.page.keyboard.down('Control');
     for (let i = 0; i < times; i++) {
+      if (i > 0 && gapMs) await this.page.waitForTimeout(gapMs);
       await this.page.mouse.wheel(0, deltaY);
     }
     await this.page.keyboard.up('Control');
+  }
+
+  /**
+   * Ctrl+wheel steps dispatched from inside the page, `gapMs` apart. Unlike
+   * mouse.wheel(), whose round trips take a varying, often long time, this
+   * keeps the gaps exact.
+   */
+  async ctrlWheelInPage(deltaY: number, times: number, gapMs: number): Promise<void> {
+    const at = await this.containerCenter();
+    await this.page.evaluate(
+      async ({ deltaY, times, gapMs, at }) => {
+        const target = document.elementFromPoint(at.x, at.y)!;
+        for (let i = 0; i < times; i++) {
+          if (i > 0) await new Promise((r) => setTimeout(r, gapMs));
+          target.dispatchEvent(
+            new WheelEvent('wheel', {
+              deltaY,
+              clientX: at.x,
+              clientY: at.y,
+              ctrlKey: true,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        }
+      },
+      { deltaY, times, gapMs, at },
+    );
+  }
+
+  /** The document point under the given client coordinates. */
+  pagePointAt(at: { x: number; y: number }): Promise<PagePoint> {
+    return this.page.evaluate(({ x, y }) => {
+      const page = document.elementFromPoint(x, y)?.closest<HTMLElement>('.page');
+      if (!page) throw new Error(`no page at ${x}, ${y}`);
+      const r = page.getBoundingClientRect();
+      return {
+        n: Number(page.dataset['pageNumber']),
+        x: (x - r.left) / r.width,
+        y: (y - r.top) / r.height,
+      };
+    }, at);
+  }
+
+  /** Where a document point is now, in client coordinates. */
+  clientPointOf(point: PagePoint): Promise<{ x: number; y: number }> {
+    return this.page.evaluate((p) => {
+      const page = document.querySelector<HTMLElement>(
+        `#viewer .page[data-page-number="${p.n}"]`,
+      )!;
+      const r = page.getBoundingClientRect();
+      return { x: r.left + p.x * r.width, y: r.top + p.y * r.height };
+    }, point);
   }
 
   async zoomValues(): Promise<number[]> {

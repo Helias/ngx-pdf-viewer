@@ -34,6 +34,12 @@ import {
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { DocumentInitParameters } from 'pdfjs-dist/types/src/display/api';
 import { PanService } from './services/pan.service';
+import {
+  GESTURE_DRAWING_DELAY,
+  PagePoint,
+  ZoomAnchor,
+  ZoomGestureEvent,
+} from './services/zoom.model';
 import { ZoomService } from './services/zoom.service';
 import type {
   PDFDocumentLoadingTask,
@@ -122,6 +128,11 @@ export class PdfViewerComponent
   private loadingTask?: PDFDocumentLoadingTask | null;
   private destroy$ = new Subject<void>();
   private updateSizeSub$: Subscription | null = null;
+  private gestureRenderPending = false;
+  /** The page updateSize computed the scale from last. */
+  private layoutPage: PDFPageProxy | null = null;
+  private gestureTarget: { x: number; y: number } | null = null;
+  private lastEmittedZoom: number | null = null;
 
   readonly afterLoadComplete = output<PDFDocumentProxy>({
     alias: 'after-load-complete',
@@ -138,6 +149,8 @@ export class PdfViewerComponent
   /**
    * Emitted after every re-layout, even with an unchanged zoom, which a
    * model() would skip. That's why [(zoom)] is an input plus this output.
+   * During a wheel or pinch gesture it is also emitted every 150 ms, then once
+   * more when the gesture ends.
    */
   readonly zoomChange = output<number>();
 
@@ -253,6 +266,9 @@ export class PdfViewerComponent
       this.isWheelZoom(),
       this.isWheelCtrlZoom()
     );
+    this.zoomService.gesture$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((event) => this.onZoomGesture(event));
     this.initializeWhenVisible();
   }
 
@@ -277,9 +293,15 @@ export class PdfViewerComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    this.applyInputChanges(changes);
+    const zoomApplied = this.applyInputChanges(changes);
 
     if (isSSR() || !this.isVisible) {
+      return;
+    }
+
+    // Typically the [(zoom)] echo of our own zoomChange, which would otherwise
+    // re-lay out and emit zoomChange again.
+    if (!zoomApplied && Object.keys(changes).length === 1 && 'zoom' in changes) {
       return;
     }
 
@@ -308,14 +330,18 @@ export class PdfViewerComponent
   /**
    * These inputs take effect as soon as they change, even before the viewer is
    * visible or has a document.
+   *
+   * Returns false if a zoom change was ignored.
    */
-  private applyInputChanges(changes: SimpleChanges): void {
+  private applyInputChanges(changes: SimpleChanges): boolean {
+    let zoomApplied = true;
+
     if ('page' in changes) {
       this.setPage(this.page());
     }
 
     if ('zoom' in changes) {
-      this.setZoom(this.zoom());
+      zoomApplied = this.setZoom(this.zoom());
     }
 
     if ('rotation' in changes) {
@@ -341,15 +367,24 @@ export class PdfViewerComponent
         this.pdfViewerContainer.nativeElement.style.cursor = cursor;
       }
     }
+
+    return zoomApplied;
   }
 
-  private setZoom(value: number): void {
-    if (value <= 0) {
-      return;
+  private setZoom(value: number): boolean {
+    // Also drops the [(zoom)] echo of our own zoomChange, which a zoneless
+    // host can deliver after the next gesture step has already moved on.
+    if (
+      value <= 0 ||
+      value === this.zoomService.zoom ||
+      (this.zoomService.isGesturing && value === this.lastEmittedZoom)
+    ) {
+      return false;
     }
 
     this.zoomService.zoom = value;
     this.zoomService.limitZoom();
+    return true;
   }
 
   private setRotation(value: number): void {
@@ -396,32 +431,15 @@ export class PdfViewerComponent
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ([page]: [PDFPageProxy, void]) => {
+          this.layoutPage = page;
+
           if (this.isOptimizeZoom() || this.isWheelZoom()) {
             this.zoomService.saveScrollPosition(
               this.pdfViewerContainer?.nativeElement
             );
           }
 
-          const rotation = this._rotation + page.rotate;
-          const viewportWidth =
-            page.getViewport({
-              scale: this.zoomService.zoom,
-              rotation,
-            }).width * PdfViewerComponent.CSS_UNITS;
-          let scale = this.zoomService.zoom;
-          let stickToPage = true;
-
-          // Scale the document when it shouldn't be in original size or doesn't fit into the viewport
-          if (
-            !this.originalSize() ||
-            (this.fitToPage() &&
-              viewportWidth >
-                this.pdfViewerContainer?.nativeElement.clientWidth)
-          ) {
-            const viewPort = page.getViewport({ scale: 1, rotation });
-            scale = this.getScale(viewPort.width, viewPort.height);
-            stickToPage = !this.stickToPage();
-          }
+          const { scale, stickToPage } = this.computeScale(page);
 
           this.pdfViewer.currentScale = scale;
 
@@ -439,9 +457,183 @@ export class PdfViewerComponent
 
           page.cleanup();
 
-          this.zoomChange.emit(this.zoomService.zoom);
+          this.emitZoom();
         },
       });
+  }
+
+  private computeScale(page: PDFPageProxy): {
+    scale: number;
+    stickToPage: boolean;
+  } {
+    const rotation = this._rotation + page.rotate;
+    const viewportWidth =
+      page.getViewport({
+        scale: this.zoomService.zoom,
+        rotation,
+      }).width * PdfViewerComponent.CSS_UNITS;
+    let scale = this.zoomService.zoom;
+    let stickToPage = true;
+
+    // Scale the document when it shouldn't be in original size or doesn't fit into the viewport
+    if (
+      !this.originalSize() ||
+      (this.fitToPage() &&
+        viewportWidth > this.pdfViewerContainer?.nativeElement.clientWidth)
+    ) {
+      const viewPort = page.getViewport({ scale: 1, rotation });
+      scale = this.getScale(viewPort.width, viewPort.height);
+      stickToPage = !this.stickToPage();
+    }
+
+    return { scale, stickToPage };
+  }
+
+  private emitZoom(): void {
+    this.lastEmittedZoom = this.zoomService.zoom;
+    this.zoomChange.emit(this.zoomService.zoom);
+  }
+
+  /**
+   * Wheel and pinch zoom skip updateSize: each step rescales the pages at
+   * once around the cursor or pinch midpoint, and pdf.js stretches the
+   * existing canvases until the next re-render.
+   */
+  private onZoomGesture(event: ZoomGestureEvent): void {
+    if (!this._pdf || !this.pdfViewer?.pdfDocument) {
+      // updateSize picks the zoom up once the document is laid out
+      return;
+    }
+
+    switch (event.type) {
+      case 'step':
+        this.applyGestureStep(event.anchor);
+        break;
+      case 'tick':
+        if (this.gestureRenderPending) {
+          this.gestureRenderPending = false;
+          this.pdfViewer.refresh();
+        }
+        this.emitZoom();
+        break;
+      case 'end':
+        this.commitGesture();
+        break;
+    }
+  }
+
+  private applyGestureStep(anchor: ZoomAnchor): void {
+    const page = this.scalePage();
+
+    if (!page) {
+      return;
+    }
+
+    const point = this.pagePointAt(anchor.fromX, anchor.fromY);
+    const { scale } = this.computeScale(page);
+    const currentScale = this.pdfViewer.currentScale;
+
+    if (scale !== currentScale) {
+      // pdf.js rounds the result to 0.01; commitGesture sets the exact scale.
+      this.pdfViewer.updateScale({
+        scaleFactor: scale / currentScale,
+        drawingDelay: GESTURE_DRAWING_DELAY,
+      });
+      this.gestureRenderPending = true;
+    }
+
+    this.scrollPagePointTo(point, anchor.toX, anchor.toY);
+    this.gestureTarget = { x: anchor.toX, y: anchor.toY };
+  }
+
+  private commitGesture(): void {
+    const page = this.scalePage();
+
+    if (page && this.gestureTarget) {
+      const { x, y } = this.gestureTarget;
+      const point = this.pagePointAt(x, y);
+      const { scale } = this.computeScale(page);
+
+      if (scale !== this.pdfViewer.currentScale) {
+        this.pdfViewer.currentScale = scale;
+      } else if (this.gestureRenderPending) {
+        this.pdfViewer.refresh();
+      }
+
+      this.scrollPagePointTo(point, x, y);
+    }
+
+    this.gestureRenderPending = false;
+    this.gestureTarget = null;
+    this.emitZoom();
+  }
+
+  /**
+   * The page updateSize computes the scale from. Gestures must use the same
+   * one: with original-size=false or fit-to-page the scale depends on the
+   * page's size, so another page would make documents with mixed page sizes
+   * jump.
+   */
+  private scalePage(): PDFPageProxy | undefined {
+    if (this.layoutPage) {
+      return this.layoutPage;
+    }
+
+    const pageNumber = this.pdfViewer.currentPageNumber;
+
+    return (
+      this.pdfViewer.getPageView(pageNumber - 1)?.pdfPage ??
+      this.pdfViewer.getPageView(0)?.pdfPage
+    );
+  }
+
+  /**
+   * The content point under the given client coordinates, relative to the
+   * page there or, between pages, to the current page. Page relative, so it
+   * stays right whatever pdf.js does to the scroll position meanwhile.
+   */
+  private pagePointAt(clientX: number, clientY: number): PagePoint | null {
+    const container = this.pdfViewerContainer.nativeElement;
+    const hit = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>('.page');
+    const page =
+      hit && container.contains(hit)
+        ? hit
+        : (this.pdfViewer.getPageView(this.pdfViewer.currentPageNumber - 1)
+            ?.div as HTMLElement | undefined);
+
+    if (!page) {
+      return null;
+    }
+
+    const rect = page.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) {
+      return null;
+    }
+
+    return {
+      page,
+      x: (clientX - rect.left) / rect.width,
+      y: (clientY - rect.top) / rect.height,
+    };
+  }
+
+  private scrollPagePointTo(
+    point: PagePoint | null,
+    clientX: number,
+    clientY: number
+  ): void {
+    if (!point) {
+      return;
+    }
+
+    const container = this.pdfViewerContainer.nativeElement;
+    const rect = point.page.getBoundingClientRect();
+
+    container.scrollLeft += rect.left + point.x * rect.width - clientX;
+    container.scrollTop += rect.top + point.y * rect.height - clientY;
   }
 
   clear(): void {
@@ -457,6 +649,8 @@ export class PdfViewerComponent
       this._latestScrolledPage = 0;
       this._pdf = undefined;
     }
+
+    this.layoutPage = null;
 
     this.pdfViewer?.setDocument(null as any);
     this.pdfLinkService?.setDocument(null, null);
