@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## @helias32/ngx-pdf-viewer 3.0.0
 
 Breaking changes:
 
-- Needs Angular 17.3 or later. `peerDependencies` go from `>=16.0.0` to `>=17.3.0`, because the component now uses signal inputs (`input()`, `model()`) and `output()`. Templates don't change: every input and output keeps its name, and `[(page)]` and `[(zoom)]` still work.
+- Angular 16 and Angular 17.0 to 17.2 are no longer supported: the minimum is now Angular 17.3. `peerDependencies` go from `>=16.0.0` to `>=17.3.0`, because the component now uses signal inputs (`input()`, `model()`) and `output()`. Templates don't change: every input and output keeps its name, and `[(page)]` and `[(zoom)]` still work. Apps on an older Angular should stay on 2.x.
 - Inputs can no longer be set on the instance (`viewer.src = ...`, `componentRef.instance.page = 3`), since they are read-only signals now. Set them with `componentRef.setInput()` using the template name (for example `setInput('c-maps-url', 'assets/cmaps/')`), and read them with a call (`viewer.src()`). Don't call `viewer.page.set()` to change the page: it updates the value without scrolling.
 - `viewer.zoom` used to return the current zoom, including wheel and pinch zoom. `viewer.zoom()` returns the last `[zoom]` value. Use `(zoomChange)` to follow the current zoom.
 - The outputs are `OutputEmitterRef`s instead of `EventEmitter`s. In code, `.subscribe()` returns an `OutputRefSubscription`, which only has `unsubscribe()` and is not an RxJS observable, so there's no `pipe()`. Wrap the output with `outputToObservable()` from `@angular/core/rxjs-interop` if you need RxJS operators. Subscribing after the component is destroyed throws.

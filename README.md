@@ -32,20 +32,19 @@ The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js 
 
 pdf.js 6 needs Chrome 125+ or Safari 18+. Version 1.x of this package (pdf.js 4.8) is the one to use for older browsers.
 
-See the [changelog](CHANGELOG.md) when upgrading from 1.x.
+See the [changelog](CHANGELOG.md) when upgrading from 1.x or 2.x.
 
 ## Angular compatibility
 
-| ngx-pdf-viewer | Angular                     | pdf.js (`pdfjs-dist`) | TypeScript without `skipLibCheck` |
-| -------------- | --------------------------- | --------------------- | --------------------------------- |
-| 2.x            | 16 or newer (built with 22) | 6.5.438               | 5.9 or newer                      |
-| 1.x            | 16 or newer (built with 16) | 4.8.69                | 5.6 or newer                      |
-
-The next major, not released yet, needs Angular 17.3 or newer and otherwise has the same requirements as 2.x.
+| ngx-pdf-viewer | Angular                       | pdf.js (`pdfjs-dist`) | TypeScript without `skipLibCheck` |
+| -------------- | ----------------------------- | --------------------- | --------------------------------- |
+| 3.x            | 17.3 or newer (built with 22) | 6.5.438               | 5.9 or newer                      |
+| 2.x            | 16 or newer (built with 22)   | 6.5.438               | 5.9 or newer                      |
+| 1.x            | 16 or newer (built with 16)   | 4.8.69                | 5.6 or newer                      |
 
 The packages are partial Ivy compiled: your app's Angular compiler links them at build time, so they also work on Angular versions newer than the one they were built with. Angular 15 and older can't compile them.
 
-The last column is the TypeScript version the pdf.js type definitions need. On an older TypeScript, set `"skipLibCheck": true` in your `tsconfig.json`. With 2.x that is Angular 20.1 and older, or Angular 20.2 on TypeScript 5.8. With 1.x it is Angular 18 and older, or Angular 19 on TypeScript 5.5. Recent `ng new` projects already set it.
+The last column is the TypeScript version the pdf.js type definitions need. On an older TypeScript, set `"skipLibCheck": true` in your `tsconfig.json`. With 2.x and 3.x that is Angular 20.1 and older, or Angular 20.2 on TypeScript 5.8. With 1.x it is Angular 18 and older, or Angular 19 on TypeScript 5.5. Recent `ng new` projects already set it.
 
 For Angular 15 and older, stay on the original [ng2-pdf-viewer](https://github.com/VadimDez/ng2-pdf-viewer): its 9.x releases were built with Angular 13.
 
