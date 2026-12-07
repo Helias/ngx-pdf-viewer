@@ -32,7 +32,7 @@ The package ships partial Ivy compiled bundles built with Angular 22 and pdf.js 
 
 pdf.js 6 needs Chrome 125+ or Safari 18+. Version 1.x of this package (pdf.js 4.8) is the one to use for older browsers.
 
-See the [changelog](CHANGELOG.md) when upgrading from 1.x.
+See the [changelog](CHANGELOG.md) when upgrading from 1.x or 2.x.
 
 ## Angular compatibility
 
